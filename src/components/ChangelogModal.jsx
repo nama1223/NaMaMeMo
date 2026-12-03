@@ -1,6 +1,13 @@
-export const VERSION = '1.15'
+export const VERSION = '1.16'
 
 export const CHANGELOG = [
+  {
+    version: '1.16',
+    date: '2026-12-03',
+    items: [
+      'X（旧Twitter）リンクのプレビューを ✕ で隠すと、二度と表示できなくなっていた問題を直しました。隠れるのはそのメモの中だけになり、別のメモでは同じポストでも表示されます。設定の「外部リンク」から、隠したプレビューをすべて表示に戻すこともできます',
+    ],
+  },
   {
     version: '1.15',
     date: '2026-12-03',

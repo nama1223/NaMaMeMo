@@ -2388,7 +2388,7 @@ if (!isSwitch && editor.isFocused) {
       >
         <EditorContent editor={editor} style={{ minHeight:'100%' }} />
       </div>
-      <LinkPreviews html={node?.content} enabled={settings?.xPreview !== false} />
+      <LinkPreviews html={node?.content} enabled={settings?.xPreview !== false} memoId={node?.id} />
       <ImageModal settings={settings} />
       
       {fileViewer && !readOnly && (

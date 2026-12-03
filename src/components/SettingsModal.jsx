@@ -30,6 +30,7 @@ export default function SettingsModal({
   const [storageUsed, setStorageUsed] = useState(null)
   const [showPrivacy, setShowPrivacy] = useState(false)
   const [showDeleteAccount, setShowDeleteAccount] = useState(false)
+  const [xResetMsg, setXResetMsg] = useState('')
 
   // 起動時にSupabaseから最新のニックネームを取得してlocalSettingsに反映
   useEffect(() => {
@@ -183,8 +184,18 @@ export default function SettingsModal({
                   <Toggle value={localSettings.xPreview ?? true} onChange={v => patch('xPreview', v)} />
                 </label>
                 <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                  ※ メモに X のポストへのリンクがある時、本文の下に投稿内容の簡易カードを表示します。各カードの ✕ でも個別に隠せます。
+                  ※ メモに X のポストへのリンクがある時、本文の下に投稿内容の簡易カードを表示します。各カードの ✕ でも個別に隠せます（隠れるのはそのメモの中だけです）。
                 </p>
+                <button type="button"
+                  style={{ marginTop: 8, padding: '6px 12px', fontSize: 12, borderRadius: 6, border: '1px solid var(--border, rgba(128,128,128,0.45))', background: 'transparent', color: 'inherit', cursor: 'pointer' }}
+                  onClick={() => {
+                    try { localStorage.removeItem('namamemo_xpreview_dismissed') } catch { /* 保存先が無くても通知だけ送る */ }
+                    window.dispatchEvent(new Event('namamemo-xpreview-reset'))
+                    setXResetMsg('隠したプレビューをすべて表示に戻しました')
+                  }}>
+                  隠したプレビューをすべて表示に戻す
+                </button>
+                {xResetMsg ? <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{xResetMsg}</p> : null}
               </Section>
 
               <Section title="ごみ箱">

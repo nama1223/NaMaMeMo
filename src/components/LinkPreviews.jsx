@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 
 // メモ本文に含まれる X（旧Twitter）ポストURLの簡易プレビュー。
 // 取得は FxTwitter の公開API（CORS可）を使い、失敗したURLはカードを出さない
-// （元のリンク表示がそのまま残る）。カードの非表示は端末ごとに覚える。
+// （元のリンク表示がそのまま残る）。
+// ✕での非表示は「そのメモの中でだけ」端末に覚える（同じポストでも別のメモでは出る）。
+// 設定の「外部リンク」から、隠した分を全部戻すこともできる。
 // 既定はコンパクト表示（編集エリアを圧迫しないため）。カードのタップで展開する。
 const DISMISS_KEY = 'namamemo_xpreview_dismissed'
 const MAX_CARDS = 10
@@ -67,13 +69,21 @@ function PreviewCard({ tw, url, expanded, onToggle, onDismiss }) {
   )
 }
 
-export default function LinkPreviews({ html, enabled = true }) {
+export default function LinkPreviews({ html, enabled = true, memoId }) {
   const links = useMemo(() => extractXLinks(html), [html])
   const [dismissed, setDismissed] = useState(loadDismissed)
   const [tweets, setTweets] = useState({})
   const [expandedUrls, setExpandedUrls] = useState(() => new Set())
 
-  const visible = enabled ? links.filter(l => !dismissed.has(l.url)) : []
+  // 設定画面の「隠したプレビューを全部戻す」で即時反映させる
+  useEffect(() => {
+    const onReset = () => setDismissed(new Set())
+    window.addEventListener('namamemo-xpreview-reset', onReset)
+    return () => window.removeEventListener('namamemo-xpreview-reset', onReset)
+  }, [])
+
+  const keyOf = (url) => `${memoId || 'global'}|${url}`
+  const visible = enabled ? links.filter(l => !dismissed.has(keyOf(l.url))) : []
 
   useEffect(() => {
     let alive = true
@@ -102,7 +112,7 @@ export default function LinkPreviews({ html, enabled = true }) {
 
   const dismiss = (url) => {
     const next = new Set(dismissed)
-    next.add(url)
+    next.add(keyOf(url))
     setDismissed(next)
     try { localStorage.setItem(DISMISS_KEY, JSON.stringify([...next])) } catch { /* 保存できなくても隠す動作は続ける */ }
   }
