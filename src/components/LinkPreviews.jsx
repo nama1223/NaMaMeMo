@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState } from 'react'
 // メモ本文に含まれる X（旧Twitter）ポストURLの簡易プレビュー。
 // 取得は FxTwitter の公開API（CORS可）を使い、失敗したURLはカードを出さない
 // （元のリンク表示がそのまま残る）。カードの非表示は端末ごとに覚える。
+// 既定はコンパクト表示（編集エリアを圧迫しないため）。カードのタップで展開する。
 const DISMISS_KEY = 'namamemo_xpreview_dismissed'
-const MAX_CARDS = 6
+const MAX_CARDS = 10
 const cache = new Map() // url -> tweet | null（取得失敗）
 
 export function extractXLinks(html) {
@@ -35,23 +36,33 @@ function formatDate(tw) {
   } catch { return '' }
 }
 
-function PreviewCard({ tw, url, onDismiss }) {
+function PreviewCard({ tw, url, expanded, onToggle, onDismiss }) {
   const photo = tw.media?.photos?.[0]?.url
   const date = formatDate(tw)
+  const oneLine = (tw.text || '').replace(/\s*\n+\s*/g, ' ')
   return (
     <div style={styles.card}>
-      <button type="button" style={styles.close} onClick={onDismiss} title="このプレビューを隠す">✕</button>
-      <a href={url} target="_blank" rel="noopener noreferrer" style={styles.link}>
-        <div style={styles.head}>
-          {tw.author?.avatar_url ? <img src={tw.author.avatar_url} alt="" style={styles.avatar} loading="lazy" /> : null}
-          <div style={{ minWidth: 0 }}>
-            <div style={styles.name}>{tw.author?.name || ''}</div>
-            <div style={styles.sub}>@{tw.author?.screen_name || ''}{date ? ` ・ ${date}` : ''}</div>
+      <div style={styles.head} onClick={onToggle} title={expanded ? '小さく表示' : '大きく表示'}>
+        {tw.author?.avatar_url ? <img src={tw.author.avatar_url} alt="" style={expanded ? styles.avatar : styles.avatarSm} loading="lazy" /> : null}
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={styles.nameLine}>
+            <span style={styles.name}>{tw.author?.name || ''}</span>
+            <span style={styles.sub}> @{tw.author?.screen_name || ''}{date ? ` ・ ${date}` : ''}</span>
           </div>
+          {!expanded && oneLine ? <div style={styles.textOneLine}>{oneLine}</div> : null}
         </div>
-        {tw.text ? <div style={styles.text}>{tw.text}</div> : null}
-        {photo ? <img src={photo} alt="" style={styles.photo} loading="lazy" /> : null}
-      </a>
+        <span style={styles.caret}>{expanded ? '▴' : '▾'}</span>
+      </div>
+      <div style={styles.actions}>
+        <a href={url} target="_blank" rel="noopener noreferrer" style={styles.openBtn} title="元のポストを開く">↗</a>
+        <button type="button" style={styles.closeBtn} onClick={onDismiss} title="このプレビューを隠す">✕</button>
+      </div>
+      {expanded ? (
+        <div>
+          {tw.text ? <div style={styles.text}>{tw.text}</div> : null}
+          {photo ? <img src={photo} alt="" style={styles.photo} loading="lazy" /> : null}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -60,6 +71,7 @@ export default function LinkPreviews({ html, enabled = true }) {
   const links = useMemo(() => extractXLinks(html), [html])
   const [dismissed, setDismissed] = useState(loadDismissed)
   const [tweets, setTweets] = useState({})
+  const [expandedUrls, setExpandedUrls] = useState(() => new Set())
 
   const visible = enabled ? links.filter(l => !dismissed.has(l.url)) : []
 
@@ -94,32 +106,49 @@ export default function LinkPreviews({ html, enabled = true }) {
     setDismissed(next)
     try { localStorage.setItem(DISMISS_KEY, JSON.stringify([...next])) } catch { /* 保存できなくても隠す動作は続ける */ }
   }
+  const toggle = (url) => {
+    setExpandedUrls(prev => {
+      const next = new Set(prev)
+      if (next.has(url)) next.delete(url); else next.add(url)
+      return next
+    })
+  }
 
   return (
     <div style={styles.wrap}>
       {ready.map(({ url }) => (
-        <PreviewCard key={url} tw={tweets[url]} url={url} onDismiss={() => dismiss(url)} />
+        <PreviewCard key={url} tw={tweets[url]} url={url}
+          expanded={expandedUrls.has(url)}
+          onToggle={() => toggle(url)}
+          onDismiss={() => dismiss(url)} />
       ))}
     </div>
   )
 }
 
 const styles = {
-  wrap: { display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px 14px' },
+  wrap: { display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 12px 12px' },
   card: {
-    position: 'relative', border: '1px solid rgba(128,128,128,0.4)', borderRadius: 12,
-    padding: '10px 12px', background: 'rgba(128,128,128,0.06)',
+    position: 'relative', border: '1px solid rgba(128,128,128,0.4)', borderRadius: 10,
+    padding: '7px 10px', background: 'rgba(128,128,128,0.06)',
   },
-  close: {
-    position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: '50%',
-    border: 'none', background: 'rgba(128,128,128,0.18)', color: 'inherit',
-    fontSize: 11, lineHeight: 1, cursor: 'pointer', zIndex: 1,
-  },
-  link: { display: 'block', textDecoration: 'none', color: 'inherit' },
-  head: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, paddingRight: 24 },
+  head: { display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', paddingRight: 52 },
   avatar: { width: 36, height: 36, borderRadius: '50%', flexShrink: 0 },
-  name: { fontWeight: 700, fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-  sub: { fontSize: 12, opacity: 0.65, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-  text: { fontSize: 13.5, lineHeight: 1.55, whiteSpace: 'pre-wrap', wordBreak: 'break-word' },
+  avatarSm: { width: 28, height: 28, borderRadius: '50%', flexShrink: 0 },
+  nameLine: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  name: { fontWeight: 700, fontSize: 13 },
+  sub: { fontSize: 11.5, opacity: 0.65 },
+  caret: { fontSize: 10, opacity: 0.55, flexShrink: 0 },
+  textOneLine: { fontSize: 12.5, lineHeight: 1.45, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', opacity: 0.9 },
+  actions: { position: 'absolute', top: 5, right: 6, display: 'flex', gap: 4 },
+  openBtn: {
+    display: 'flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: '50%',
+    background: 'rgba(128,128,128,0.18)', color: 'inherit', fontSize: 12, textDecoration: 'none',
+  },
+  closeBtn: {
+    width: 24, height: 24, borderRadius: '50%', border: 'none',
+    background: 'rgba(128,128,128,0.18)', color: 'inherit', fontSize: 11, lineHeight: 1, cursor: 'pointer',
+  },
+  text: { fontSize: 13.5, lineHeight: 1.55, whiteSpace: 'pre-wrap', wordBreak: 'break-word', marginTop: 6 },
   photo: { display: 'block', maxWidth: '100%', maxHeight: 240, objectFit: 'cover', borderRadius: 8, marginTop: 8 },
 }

@@ -1,6 +1,13 @@
-export const VERSION = '1.14'
+export const VERSION = '1.15'
 
 export const CHANGELOG = [
+  {
+    version: '1.15',
+    date: '2026-12-03',
+    items: [
+      'X（旧Twitter）リンクのプレビューが大きいため、メモの編集エリアを圧迫してしまう問題を直しました。プレビューは最初は小さな表示になり、タップすると大きく広がります',
+    ],
+  },
   {
     version: '1.14',
     date: '2026-12-03',
