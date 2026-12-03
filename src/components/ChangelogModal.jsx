@@ -1,6 +1,13 @@
-export const VERSION = '1.13'
+export const VERSION = '1.14'
 
 export const CHANGELOG = [
+  {
+    version: '1.14',
+    date: '2026-12-03',
+    items: [
+      'メモに X（旧Twitter）のポストへのリンクを書くと、本文の下に投稿内容の簡易プレビュー（投稿者・本文・画像）が表示されるようにしました。表示は設定の「外部リンク」でオフにでき、各プレビューの ✕ でも個別に隠せます',
+    ],
+  },
   {
     version: '1.13',
     date: '2026-11-22',

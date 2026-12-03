@@ -177,6 +177,16 @@ export default function SettingsModal({
                 </div>
               </Section>
 
+              <Section title="外部リンク">
+                <label style={styles.toggleRow}>
+                  <span>X（旧Twitter）リンクのプレビューを表示</span>
+                  <Toggle value={localSettings.xPreview ?? true} onChange={v => patch('xPreview', v)} />
+                </label>
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                  ※ メモに X のポストへのリンクがある時、本文の下に投稿内容の簡易カードを表示します。各カードの ✕ でも個別に隠せます。
+                </p>
+              </Section>
+
               <Section title="ごみ箱">
                 <label style={styles.toggleRow}>
                   <span>ごみ箱ノードを非表示にする</span>

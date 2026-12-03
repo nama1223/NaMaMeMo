@@ -24,6 +24,7 @@ import { TRASH_NODE_MARKER } from '../hooks/useNodes'
 import { getValidDriveToken } from '../utils/driveToken'
 import { clampMenuPos } from '../utils/menuPosition'
 import { useDialog } from './DialogProvider'
+import LinkPreviews from './LinkPreviews'
 
 // ── 長押しタップ暴発防止用のグローバルタイマー ──
 let g_lastContextMenuTime = 0;
@@ -2387,6 +2388,7 @@ if (!isSwitch && editor.isFocused) {
       >
         <EditorContent editor={editor} style={{ minHeight:'100%' }} />
       </div>
+      <LinkPreviews html={node?.content} enabled={settings?.xPreview !== false} />
       <ImageModal settings={settings} />
       
       {fileViewer && !readOnly && (
