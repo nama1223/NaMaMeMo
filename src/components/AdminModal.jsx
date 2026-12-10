@@ -38,6 +38,30 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(null)
   const [totalLoginCount, setTotalLoginCount] = useState(0)
+  const [pendingApprovals, setPendingApprovals] = useState([])
+  const [approvalLoading, setApprovalLoading] = useState(true)
+  const [decidingApproval, setDecidingApproval] = useState(null)
+
+  const loadPendingApprovals = async () => {
+    setApprovalLoading(true)
+    const { data, error } = await supabase.rpc('admin_list_approvals')
+    if (error) banner('承認待ちの一覧を読み込めませんでした: ' + error.message)
+    else setPendingApprovals(Array.isArray(data) ? data : [])
+    setApprovalLoading(false)
+  }
+  useEffect(() => { loadPendingApprovals() }, [])
+
+  const decideApproval = async (userId, status) => {
+    if (status === 'rejected' && !await confirm('この利用申請を却下しますか？')) return
+    setDecidingApproval(userId)
+    const { data, error } = await supabase.rpc('admin_decide_approval', { p_user_id: userId, p_status: status })
+    if (error || !data) banner('承認状態を更新できませんでした' + (error?.message ? ': ' + error.message : ''))
+    else {
+      toast(status === 'approved' ? '利用を承認しました' : '利用申請を却下しました')
+      await loadPendingApprovals()
+    }
+    setDecidingApproval(null)
+  }
 
   // 添付ファイルの掃除（自分の Google Drive が対象）
   const [scanStatus, setScanStatus] = useState('idle') // idle | scanning | done | error
@@ -231,6 +255,26 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
           </div>
         </div>
 
+        <div style={styles.approvalSection}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <strong style={{ fontSize: 14, color: 'var(--text)' }}>承認待ち</strong>
+            <button style={styles.approvalRefresh} onClick={loadPendingApprovals} disabled={approvalLoading}>再読み込み</button>
+          </div>
+          {approvalLoading ? <p style={styles.approvalEmpty}>読み込み中…</p> : pendingApprovals.length === 0 ? <p style={styles.approvalEmpty}>承認待ちの申請はありません</p> : (
+            <div style={{ display: 'grid', gap: 8 }}>
+              {pendingApprovals.map(row => <div key={row.user_id} style={styles.approvalRow}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{row.nickname || '（ニックネーム未設定）'}</div>
+                  <div style={styles.approvalMeta}>{row.email || 'メールアドレスなし'}</div>
+                  <div style={styles.approvalMeta}>申請日時: {row.created_at ? new Date(row.created_at).toLocaleString('ja-JP') : '—'}</div>
+                </div>
+                <button style={styles.approveBtn} disabled={!!decidingApproval} onClick={() => decideApproval(row.user_id, 'approved')}>{decidingApproval === row.user_id ? '処理中…' : '承認'}</button>
+                <button style={styles.rejectBtn} disabled={!!decidingApproval} onClick={() => decideApproval(row.user_id, 'rejected')}>却下</button>
+              </div>)}
+            </div>
+          )}
+        </div>
+
         {/* 添付ファイルの掃除（自分の Google Drive） */}
         <div style={styles.orphanSection}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -403,6 +447,13 @@ const styles = {
   countValue: { fontSize: 16, fontWeight: 700, color: 'var(--text)', flexShrink: 0 },
   countBarBg: { flex: 1, height: 6, background: 'var(--border)', borderRadius: 3, overflow: 'hidden' },
   countBarFill: { height: '100%', borderRadius: 3, transition: 'width 0.5s' },
+  approvalSection: { padding: '12px 20px', borderBottom: '1px solid var(--border)', maxHeight: 230, overflowY: 'auto', flexShrink: 0 },
+  approvalEmpty: { fontSize: 12, color: 'var(--text-muted)' },
+  approvalRefresh: { padding: '3px 9px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 6, fontSize: 11, color: 'var(--text)', cursor: 'pointer' },
+  approvalRow: { display: 'flex', alignItems: 'center', gap: 7, padding: '8px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8 },
+  approvalMeta: { fontSize: 10, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  approveBtn: { padding: '5px 9px', background: 'var(--accent)', border: 'none', borderRadius: 6, color: 'white', fontSize: 11, fontWeight: 600, cursor: 'pointer', flexShrink: 0 },
+  rejectBtn: { padding: '5px 9px', background: 'var(--surface)', border: '1px solid #e5a0a0', borderRadius: 6, color: '#c53030', fontSize: 11, fontWeight: 600, cursor: 'pointer', flexShrink: 0 },
   body: { flex: 1, overflowY: 'auto', padding: 20 },
   userList: { display: 'flex', flexDirection: 'column', gap: 10 },
   userRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderRadius: 10, border: '1px solid var(--border)' },

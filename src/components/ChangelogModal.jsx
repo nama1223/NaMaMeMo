@@ -1,6 +1,13 @@
-export const VERSION = '1.16'
+export const VERSION = '1.17'
 
 export const CHANGELOG = [
+  {
+    version: '1.17',
+    date: '2026-12-10',
+    items: [
+      '利用登録が管理者承認制になりました',
+    ],
+  },
   {
     version: '1.16',
     date: '2026-12-03',

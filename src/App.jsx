@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 import { supabase } from './supabaseClient'
 import Auth from './components/Auth'
 import NicknameSetup from './components/NicknameSetup'
+import ApprovalGate from './components/ApprovalGate'
 import { MAX_LOGIN_COUNT } from './hooks/useSettings'
 import TreePane from './components/TreePane'
 import EditorPane from './components/EditorPane'
@@ -103,6 +104,8 @@ export default function App() {
   const [loginLimitReached, setLoginLimitReached] = useState(false)
   // 初回設定でニックネームを保存した直後は、セッション側の情報が更新されるまでの間もゲートを表示しない
   const [nicknameGateCleared, setNicknameGateCleared] = useState(false)
+  const [approvalStatus, setApprovalStatus] = useState('checking')
+  const [adminPendingCount, setAdminPendingCount] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
   const driveCallbackQueue = useRef([])
 
@@ -150,6 +153,62 @@ export default function App() {
   const selectedNode = nodes.find(n => n.id === selectedId) || null
   const userEmail = session?.user?.email || ''
   const userIsAdmin = isAdmin(userEmail)
+
+  const checkApproval = useCallback(async () => {
+    if (!session?.user) return
+    setApprovalStatus('checking')
+    const nickname = session.user.user_metadata?.nickname || settings.nickname || ''
+    try {
+      let { data: status, error } = await supabase.rpc('get_my_approval')
+      const missingRpc = (e) => e && (e.code === 'PGRST202' || e.code === '42883' || /function/i.test(e.message || ''))
+      if (error && missingRpc(error)) {
+        // SQL未実行の旧環境では承認機能自体が存在しないため、既存どおり利用を許可する。
+        setApprovalStatus('approved')
+        return
+      }
+      if (error) throw error
+      if (status == null) {
+        if (userIsAdmin) {
+          // 管理者は承認行がなくても利用できるため、本人を承認待ち一覧に作らない。
+          setApprovalStatus('approved')
+          return
+        }
+        const requested = await supabase.rpc('request_approval', { p_nickname: nickname })
+        if (requested.error && missingRpc(requested.error)) {
+          // 旧環境との互換性のため、未導入の承認RPCは利用許可として扱う。
+          setApprovalStatus('approved')
+          return
+        }
+        if (requested.error) throw requested.error
+        status = requested.data
+      }
+      if (userIsAdmin) {
+        setApprovalStatus('approved')
+      } else if (['approved', 'pending', 'rejected'].includes(status)) {
+        setApprovalStatus(status)
+      } else {
+        throw new Error('承認状態を確認できませんでした')
+      }
+    } catch (e) {
+      console.error('[Approval] 状態確認に失敗:', e)
+      setApprovalStatus('error')
+    }
+  }, [session?.user?.id, session?.user?.user_metadata?.nickname, settings.nickname, userIsAdmin])
+
+  useEffect(() => {
+    if (!session?.user) { setApprovalStatus('checking'); return }
+    const nickname = session.user.user_metadata?.nickname
+    // ニックネーム設定直後はセッション側の更新が遅れることがあるため、
+    // 設定画面を通過した直後（nicknameGateCleared）も承認確認を走らせる。
+    if ((typeof nickname === 'string' && nickname.trim()) || nicknameGateCleared) checkApproval()
+  }, [session?.user?.id, session?.user?.user_metadata?.nickname, nicknameGateCleared, checkApproval])
+
+  const refreshAdminPendingCount = useCallback(async () => {
+    if (!userIsAdmin) { setAdminPendingCount(0); return }
+    const { data, error } = await supabase.rpc('admin_pending_count')
+    if (!error && typeof data === 'number') setAdminPendingCount(data)
+  }, [userIsAdmin])
+  useEffect(() => { if (session && approvalStatus === 'approved') refreshAdminPendingCount() }, [session?.user?.id, approvalStatus, refreshAdminPendingCount])
 
   // ★ 追加：Google Identity Servicesのスクリプトをグローバルにロード（いつでも更新できるようにする）
   useEffect(() => {
@@ -949,6 +1008,10 @@ export default function App() {
     )
   }
 
+  if (approvalStatus !== 'approved') {
+    return <ApprovalGate status={approvalStatus} onRetry={checkApproval} />
+  }
+
   const earBase = {
     position: 'absolute', padding: 0, border: '1px solid var(--border)',
     background: resizeDragMode ? 'var(--accent)' : 'var(--surface)',
@@ -1134,10 +1197,11 @@ export default function App() {
         </div>
         <div style={styles.headerRight}>
           {userIsAdmin && (
-            <button style={styles.iconBtn} onClick={() => setAdminOpen(true)} title="管理者パネル" aria-label="管理者パネル">
+            <button style={{ ...styles.iconBtn, position: 'relative' }} onClick={() => setAdminOpen(true)} title="管理者パネル" aria-label="管理者パネル">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
               </svg>
+              {adminPendingCount > 0 && <span style={{ position: 'absolute', top: -5, right: -5, minWidth: 17, height: 17, padding: '0 4px', borderRadius: 10, background: '#e53e3e', color: 'white', fontSize: 10, fontWeight: 700, lineHeight: '17px', textAlign: 'center' }}>{adminPendingCount}</span>}
             </button>
           )}
           <button style={styles.iconBtn} onClick={() => window.location.reload()} title="リロード">
@@ -1223,7 +1287,7 @@ export default function App() {
       )}
       {changelogOpen && <ChangelogModal onClose={() => setChangelogOpen(false)} />}
       {privacyOpen && <PrivacyPolicyModal onClose={() => setPrivacyOpen(false)} />}
-      {adminOpen && <AdminModal onClose={() => setAdminOpen(false)} currentUserId={session.user.id} onRunDiagnostics={runDriveDiagnostics} settings={settings} />}
+      {adminOpen && <AdminModal onClose={() => { setAdminOpen(false); refreshAdminPendingCount() }} currentUserId={session.user.id} onRunDiagnostics={runDriveDiagnostics} settings={settings} />}
       {commentAdminNodeId && (() => {
         const n = nodes.find(x => x.id === commentAdminNodeId)
         return n ? (
