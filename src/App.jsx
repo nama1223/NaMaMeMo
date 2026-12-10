@@ -24,6 +24,7 @@ import { clearDriveTokenCache } from './utils/driveToken'
 import { withTimeout } from './utils/withTimeout'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { useDialog } from './components/DialogProvider'
+import { isSandboxUser } from './utils/sandbox'
 
 function buildThemeVars(themeKey) {
   const t = THEMES[themeKey] || THEMES.light
@@ -152,6 +153,7 @@ export default function App() {
 
   const selectedNode = nodes.find(n => n.id === selectedId) || null
   const userEmail = session?.user?.email || ''
+  const sandboxUser = isSandboxUser(session?.user)
   const userIsAdmin = isAdmin(userEmail)
 
   const checkApproval = useCallback(async () => {
@@ -473,7 +475,7 @@ export default function App() {
           updateSettings({ useGoogleDrive: true })
 
           // ユーザー上限チェック（既存ユーザーはカテゴリ1件取得のみで即 false）
-          const isOver = await checkNewUserLimit()
+          const isOver = isSandboxUser(session?.user) ? false : await checkNewUserLimit()
           if (isOver) {
             await supabase.auth.signOut({ scope: 'local' })
             setLoginLimitReached(true)
@@ -1165,6 +1167,7 @@ export default function App() {
       <EditorPane
         node={selectedNode} onUpdateContent={updateContent}
         onUpdateTitle={updateTitle} userId={session.user.id}
+        isSandbox={sandboxUser}
         settings={settings}
         onEmptyTrash={handleEmptyTrash}
         onTogglePublic={handleTogglePublic}
@@ -1212,9 +1215,11 @@ export default function App() {
             <GearIcon />
           </button>
           <img src={session.user.user_metadata?.avatar_url} alt="avatar" style={styles.avatar} />
-          <button style={styles.logoutBtn} onClick={() => { clearDriveTokenCache(); supabase.auth.signOut({ scope: 'local' }) }}>ログアウト</button>
+          <button style={styles.logoutBtn} onClick={() => { clearDriveTokenCache(); supabase.auth.signOut({ scope: 'local' }) }}>{sandboxUser ? '体験を終了' : 'ログアウト'}</button>
         </div>
       </header>
+
+      {sandboxUser && <div style={styles.sandboxBanner}>体験用サンドボックスです。みんなで自由に編集できます。内容は定期的にリセットされます</div>}
 
       {updateBanner && (
         <div style={styles.updateBanner}>
@@ -1282,6 +1287,7 @@ export default function App() {
           onBackupNow={runBackup} onFetchBackupList={fetchBackupList}
           onFetchBackupAt={fetchBackupAt} onRestoreBackup={handleRestoreBackup}
           userId={session.user.id}
+          isSandbox={sandboxUser}
           onPreviewTheme={setPreviewTheme}
         />
       )}
@@ -1365,6 +1371,7 @@ const styles = {
   iconBtn: { background: 'none', border: 'none', color: 'var(--header-text)', width: 32, height: 32, borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 },
   avatar: { width: 26, height: 26, borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)' },
   logoutBtn: { padding: '3px 10px', background: 'transparent', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 6, color: 'var(--header-text)', cursor: 'pointer', fontSize: 12 },
+  sandboxBanner: { flex: '0 0 auto', padding: '7px 12px', textAlign: 'center', background: '#eef2ff', color: '#3730a3', borderBottom: '1px solid #c7d2fe', fontSize: 12, lineHeight: 1.4 },
   updateBanner: {
     display: 'flex', alignItems: 'center', gap: 10,
     padding: '8px 14px', flexShrink: 0, zIndex: 9, color: 'white', fontSize: 13,

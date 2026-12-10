@@ -10,6 +10,7 @@ export default function Auth({ limitReached = false }) {
   const [loadingCount, setLoadingCount] = useState(true)
   const [showGuide, setShowGuide] = useState(false)
   const [showPrivacy, setShowPrivacy] = useState(false)
+  const [sandboxLoading, setSandboxLoading] = useState(false)
 
   useEffect(() => {
     const fetchCount = async () => {
@@ -38,6 +39,25 @@ export default function Auth({ limitReached = false }) {
       },
     })
     if (error) banner('ログインエラー: ' + error.message)
+  }
+
+  const handleSandboxLogin = async () => {
+    setSandboxLoading(true)
+    try {
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/sandbox-login`, {
+        method: 'POST',
+        headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY },
+      })
+      const result = await response.json()
+      if (!response.ok || !result.access_token || !result.refresh_token) throw new Error(result.error || '入室できませんでした')
+      const { error } = await supabase.auth.setSession({ access_token: result.access_token, refresh_token: result.refresh_token })
+      if (error) throw error
+      // App の既存 onAuthStateChange がセッションを反映する。
+    } catch (error) {
+      banner('体験用の部屋に入れませんでした。時間をおいてもう一度お試しください。')
+    } finally {
+      setSandboxLoading(false)
+    }
   }
 
   const isFull = loginCount !== null && loginCount >= MAX_LOGIN_COUNT
@@ -71,6 +91,15 @@ export default function Auth({ limitReached = false }) {
           <GoogleIcon />
           {isFull ? 'ただいま満員です' : 'Googleでログイン'}
         </button>
+
+        <button
+          style={{ ...styles.sandboxButton, opacity: sandboxLoading ? 0.6 : 1, cursor: sandboxLoading ? 'wait' : 'pointer' }}
+          onClick={sandboxLoading ? undefined : handleSandboxLogin}
+          disabled={sandboxLoading}
+        >
+          {sandboxLoading ? '入室中…' : 'ログインなしで体験する'}
+        </button>
+        <p style={styles.sandboxNote}>みんなで自由に編集できる体験用の部屋に入ります。<br />内容は定期的にリセットされます</p>
 
         {isFull && !limitReached && (
           <p style={{ fontSize: 12, color: '#e53e3e', marginTop: 12, textAlign: 'center' }}>
@@ -137,6 +166,8 @@ const styles = {
   fullBadge: { fontSize:10, background:'#e53e3e', color:'white', padding:'2px 6px', borderRadius:10, fontWeight:700 },
   button: { display:'flex', alignItems:'center', justifyContent:'center', width:'100%', padding:'12px 24px', background:'white', border:'2px solid #e0e0e0', borderRadius:8, fontSize:16, transition:'all 0.2s', color:'#333', marginTop:4 },
   guideToggle: { background:'none', border:'none', color:'#667eea', fontSize:12, cursor:'pointer', padding:'4px 0', textDecoration:'underline' },
+  sandboxButton: { width:'100%', padding:'11px 20px', background:'#eef2ff', border:'1px solid #c7d2fe', borderRadius:8, fontSize:14, color:'#4338ca', marginTop:12 },
+  sandboxNote: { fontSize:11, lineHeight:1.6, color:'#777', margin:'7px 0 0' },
   privacyLink: { background:'none', border:'none', color:'#888', fontSize:12, cursor:'pointer', padding:'4px 0', textDecoration:'underline' },
   guideBox: { marginTop:10, padding:'14px 16px', background:'#f8f7ff', borderRadius:10, border:'1px solid #d0caff', textAlign:'left' },
   guideTitle: { fontSize:13, fontWeight:700, color:'#4a4080', marginBottom:8 },

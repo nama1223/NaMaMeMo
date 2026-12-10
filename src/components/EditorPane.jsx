@@ -3,7 +3,7 @@ import RichEditor from './RichEditor'
 import { TRASH_NODE_MARKER } from '../hooks/useNodes'
 import { useDialog } from './DialogProvider'
 
-export default function EditorPane({ node, onUpdateContent, onUpdateTitle, userId, settings, onEmptyTrash, onTogglePublic, onCopyPublicUrl, onUpdateCommentSettings, onOpenCommentAdmin, commentCounts, commentBadgesByNode, onOpenReminder, onNavigateAttachment, allNodes, onImportFile, searchQuery = '' }) {
+export default function EditorPane({ node, onUpdateContent, onUpdateTitle, userId, settings, isSandbox = false, onEmptyTrash, onTogglePublic, onCopyPublicUrl, onUpdateCommentSettings, onOpenCommentAdmin, commentCounts, commentBadgesByNode, onOpenReminder, onNavigateAttachment, allNodes, onImportFile, searchQuery = '' }) {
   const [editingTitle, setEditingTitle] = useState(false)
   const { confirm } = useDialog()
   const [titleValue, setTitleValue] = useState('')
@@ -133,6 +133,7 @@ export default function EditorPane({ node, onUpdateContent, onUpdateTitle, userI
             node={node}
             onUpdateContent={onUpdateContent}
             userId={userId}
+            isSandbox={isSandbox}
             toolbarCollapsed={toolbarCollapsed}
             onTextFileDrop={(file, text) => setTextDropDialog({ file, text })}
             settings={settings}

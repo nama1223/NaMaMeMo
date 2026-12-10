@@ -1,6 +1,13 @@
-export const VERSION = '1.17'
+export const VERSION = '1.18'
 
 export const CHANGELOG = [
+  {
+    version: '1.18',
+    date: '2026-12-10',
+    items: [
+      'ログインなしで体験できるサンドボックスを追加しました',
+    ],
+  },
   {
     version: '1.17',
     date: '2026-12-10',

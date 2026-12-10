@@ -15,7 +15,7 @@ const POSITION_OPTIONS = [
 export default function SettingsModal({
   settings, onUpdate, onClose,
   onBackupNow, onFetchBackupList, onFetchBackupAt, onRestoreBackup,
-  userId, onPreviewTheme,
+  userId, onPreviewTheme, isSandbox = false,
 }) {
   const { confirm } = useDialog()
   const [localSettings, setLocalSettings] = useState(settings)
@@ -259,12 +259,12 @@ export default function SettingsModal({
                 <button style={styles.textLink} onClick={() => setShowPrivacy(true)}>プライバシーポリシーを表示する</button>
               </Section>
 
-              <Section title="アカウント削除">
+              {!isSandbox && <Section title="アカウント削除">
                 <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 10 }}>
                   アカウントを削除すると、メモ・カテゴリ・バックアップ・公開ページのコメントなど、すべてのデータが削除され、元に戻すことはできません。
                 </p>
                 <button style={styles.dangerBtn} onClick={() => setShowDeleteAccount(true)}>アカウントを削除する…</button>
-              </Section>
+              </Section>}
             </>
           )}
 

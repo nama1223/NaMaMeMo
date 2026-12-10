@@ -18,6 +18,7 @@ import Youtube from '@tiptap/extension-youtube'
 import { useEffect, useLayoutEffect, useCallback, useRef, useState, forwardRef, useImperativeHandle } from 'react'
 import * as ReactDOM from 'react-dom'
 import { supabase } from '../supabaseClient'
+import { SANDBOX_ATTACH_LIMIT_BYTES } from '../utils/sandbox'
 import { getOrCreateAppFolder } from '../utils/driveFolder'
 import { ALL_TOOLBAR_ITEMS } from '../hooks/useSettings'
 import { TRASH_NODE_MARKER } from '../hooks/useNodes'
@@ -859,6 +860,38 @@ function compressImage(src, quality = 0.7, maxWidth = 1280) {
 }
 
 // Google Drive へファイルをアップロードする関数
+async function getDriveFileBytes(token) {
+  let total = 0
+  let pageToken = null
+  do {
+    const params = new URLSearchParams({ q: 'trashed = false', fields: 'nextPageToken,files(size,mimeType)', pageSize: '1000' })
+    if (pageToken) params.set('pageToken', pageToken)
+    const response = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`, { headers: { Authorization: `Bearer ${token}` } })
+    if (!response.ok) throw new Error('Drive の容量を確認できませんでした')
+    const data = await response.json()
+    for (const item of data.files || []) {
+      if (item.mimeType !== 'application/vnd.google-apps.folder') total += Number(item.size) || 0
+    }
+    pageToken = data.nextPageToken || null
+  } while (pageToken)
+  return total
+}
+
+async function checkSandboxDriveCapacity(file, token, isSandbox, banner) {
+  if (!isSandbox) return true
+  try {
+    const currentBytes = await getDriveFileBytes(token)
+    if (currentBytes + file.size > SANDBOX_ATTACH_LIMIT_BYTES) {
+      banner('体験用スペースの容量（100MB）がいっぱいです。リセットをお待ちください')
+      return false
+    }
+  } catch (error) {
+    // 容量確認に失敗した場合はソフト制限としてアップロードを止めない。
+    console.warn('[Sandbox] Drive容量の確認に失敗:', error)
+  }
+  return true
+}
+
 async function uploadToGoogleDrive(file, token) {
   const folderId = await getOrCreateAppFolder(token);
 
@@ -1056,7 +1089,7 @@ const FONT_FAMILIES = [
 // RichEditor 本体
 // ─────────────────────────────────────────────────
 export default forwardRef(function RichEditor(
-  { node, onUpdateContent, onTogglePublic, onCopyPublicUrl, onUpdateCommentSettings, onOpenCommentAdmin, userId, toolbarCollapsed, onTextFileDrop, settings, readOnly, onOpenReminder, onNavigateAttachment, allNodes, onImportFile, searchQuery = '' }, ref
+  { node, onUpdateContent, onTogglePublic, onCopyPublicUrl, onUpdateCommentSettings, onOpenCommentAdmin, userId, isSandbox = false, toolbarCollapsed, onTextFileDrop, settings, readOnly, onOpenReminder, onNavigateAttachment, allNodes, onImportFile, searchQuery = '' }, ref
 ) {
   const { toast, banner } = useDialog()
   const defaultFontSize = settings?.defaultFontSize || 15
@@ -1432,6 +1465,7 @@ if (!isSwitch && editor.isFocused) {
     try {
       const token = await getValidDriveToken(settings)
       if (!token) throw new Error('トークンが無効です。設定から再連携してください。')
+      if (!await checkSandboxDriveCapacity(file, token, isSandbox, banner)) return
       const driveId = await uploadToGoogleDriveWithProgress(file, token, (pct) => {
         setUploadingText(`📑 PDFをアップロード中... ${pct}%`)
       })
@@ -1447,7 +1481,7 @@ if (!isSwitch && editor.isFocused) {
     } finally {
       setUploadingText(null)
     }
-  }, [userId, editor, isReadOnly, settings, toast, banner])
+  }, [userId, editor, isReadOnly, settings, toast, banner, isSandbox])
 
   // ── 動画ファイル処理 ──
   const handleVideoFile = useCallback(async (file) => {
@@ -1456,6 +1490,7 @@ if (!isSwitch && editor.isFocused) {
     try {
       const token = await getValidDriveToken(settings)
       if (!token) throw new Error('トークンが無効です。設定から再連携してください。')
+      if (!await checkSandboxDriveCapacity(file, token, isSandbox, banner)) return
       const driveId = await uploadToGoogleDriveWithProgress(file, token, (pct) => {
         setUploadingText(`🎬 動画をアップロード中... ${pct}%`)
       })
@@ -1481,7 +1516,7 @@ if (!isSwitch && editor.isFocused) {
     } catch (err) {
       banner('⚠️ 動画の保存に失敗しました。\n詳細: ' + err.message)
     } finally { setUploadingText(null) }
-  }, [userId, editor, isReadOnly, settings, toast, banner])
+  }, [userId, editor, isReadOnly, settings, toast, banner, isSandbox])
 
   const handleAudioFile = useCallback(async (file) => {
     if (!userId || !editor || isReadOnly) return;
@@ -1490,6 +1525,7 @@ if (!isSwitch && editor.isFocused) {
     try {
       const token = await getValidDriveToken(settings); // ★ 追加
       if (!token) throw new Error('トークンが無効です。設定から再連携してください。');
+      if (!await checkSandboxDriveCapacity(file, token, isSandbox, banner)) return
       const driveId = await uploadToGoogleDrive(file, token);
       
       withScrollLock(editorAreaRef.current, () => {
@@ -1503,7 +1539,7 @@ if (!isSwitch && editor.isFocused) {
     } finally {
       setUploadingText(null);
     }
-  }, [userId, editor, isReadOnly, settings, toast, banner])
+  }, [userId, editor, isReadOnly, settings, toast, banner, isSandbox])
 
   const handleImageFile = useCallback(async (file) => {
     if (!userId || !editor || isReadOnly) return; 
@@ -1516,6 +1552,10 @@ if (!isSwitch && editor.isFocused) {
       try {
           const token = await getValidDriveToken(settings)
           if (!token) throw new Error('Drive再接続がキャンセルされました。');
+          if (!await checkSandboxDriveCapacity(file, token, isSandbox, banner)) {
+            setUploadingText(null)
+            return
+          }
           driveId = await uploadToGoogleDrive(file, token);
           const compressed = await compressImage(URL.createObjectURL(file), 0.6, 300);
           
@@ -1559,7 +1599,7 @@ if (!isSwitch && editor.isFocused) {
     } finally { 
       setUploadingText(null);
     }
-  }, [userId, editor, isReadOnly, settings, toast, banner])
+  }, [userId, editor, isReadOnly, settings, toast, banner, isSandbox])
 
   const handleFile = useCallback(async (file) => {
     if (isReadOnly) return

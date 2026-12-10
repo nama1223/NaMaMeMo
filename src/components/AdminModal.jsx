@@ -204,14 +204,20 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
       toast('自分自身は削除できません')
       return
     }
-    if (!await confirm(`このユーザーの全データを削除しますか？\n（ノード・カテゴリ・バックアップ全て）`)) return
+    if (!await confirm(`このユーザーをアカウントごと完全に削除しますか？\n（全データと登録枠が消え、元に戻せません）`)) return
     setDeleting(userId)
     try {
-      await supabase.from('node_backups').delete().eq('user_id', userId)
-      await supabase.from('nodes').delete().eq('user_id', userId)
-      await supabase.from('categories').delete().eq('user_id', userId)
+      // データ＋承認行＋アカウント本体までサーバー側で消す。
+      // 旧実装はクライアントからデータだけ消していたため、開き直すと復活していた。
+      const { data, error } = await supabase.rpc('admin_delete_user', { p_user_id: userId })
+      if (error) throw error
+      if (data !== true) {
+        banner('削除できませんでした。管理者権限を確認してください。')
+        return
+      }
       setUsers(prev => prev.filter(u => u.id !== userId))
-      setTotalLoginCount(prev => prev - 1)
+      setTotalLoginCount(prev => Math.max(0, prev - 1))
+      toast('ユーザーを削除しました')
     } catch (e) {
       banner('削除中にエラーが発生しました: ' + e.message)
     }
