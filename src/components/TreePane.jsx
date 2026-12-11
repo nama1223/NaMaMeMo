@@ -26,6 +26,8 @@ export default function TreePane({
   settings,
   searchQuery = '',
   onSearchQueryChange,
+  crossSearchNodes = null,
+  onSelectCrossNode = null,
   commentBadgesByNode = null,
   commentBadgesByCategory = null,
   commentBadgeTotal = 0,
@@ -69,7 +71,7 @@ export default function TreePane({
   // ── 検索状態はApp.jsxから props で受け取る ──
 
   // 検索キーワードで絞り込んだノードのフラットなリスト（★本文も検索対象に追加）
-  const searchedNodes = searchQuery
+  const searchedNodes = searchQuery && crossSearchNodes ? crossSearchNodes : searchQuery
     ? visibleNodes.filter(n => {
         const q = searchQuery.toLowerCase();
         // タイトルの検索
@@ -349,12 +351,17 @@ export default function TreePane({
             <div style={styles.empty}>一致するノードが見つかりません</div>
           ) : (
             searchedNodes.map(node => (
+              <div key={node.id}>
+              {node.category_id && node.category_id !== activeCategoryId && (
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', padding: '4px 10px 0' }}>
+                  📁 {categories.find(c => c.id === node.category_id)?.name || '別カテゴリ'}
+                </div>
+              )}
               <TreeNode
-                key={node.id} 
-                node={node} 
+                node={node}
                 nodes={[]}
                 selectedId={selectedId}
-                onSelect={onSelect} 
+                onSelect={(id) => onSelectCrossNode ? onSelectCrossNode(node) : onSelect(id)}
                 onToggle={() => {}}
                 draggingId={draggingId}
                 dropTarget={null}
@@ -369,6 +376,7 @@ export default function TreePane({
                 commentBadges={commentBadgesByNode}
                 onCommentBadgeClick={onOpenCommentAdmin}
               />
+              </div>
             ))
           )
         ) : rootNodes.length === 0 ? (
