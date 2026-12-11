@@ -21,7 +21,15 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
     })
 
     // 新しいSWが待機状態になったらアプリ側へ知らせる（更新バナー表示用）
-    const notifyWaiting = () => window.dispatchEvent(new CustomEvent('namamemo-sw-update'))
+    const notifyWaiting = () => {
+      window.dispatchEvent(new CustomEvent('namamemo-sw-update'))
+      // 白画面などでバナーを押せない事態を避けるため、待機中の新版は自動で適用する
+      if (navigator.serviceWorker.controller && !sessionStorage.getItem('namamemo-sw-auto-applied')) {
+        sessionStorage.setItem('namamemo-sw-auto-applied', '1')
+        navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true })
+        wb.messageSkipWaiting()
+      }
+    }
     wb.addEventListener('waiting', notifyWaiting)
     wb.addEventListener('externalwaiting', notifyWaiting)
 
