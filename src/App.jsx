@@ -1103,7 +1103,7 @@ export default function App() {
             }}
             title="ツリーを収納（長押しでサイズ調整）"
           >
-            {resizeDragMode ? (cfg.isH ? '↔' : '↕') : '閉'}
+            {resizeDragMode ? (cfg.isH ? '↔' : '↕') : { left: '◀', right: '▶', top: '▲', bottom: '▼' }[pos]}
           </button>
         )
       })()}
@@ -1131,9 +1131,9 @@ export default function App() {
               }
               // 自由サイズ中は何もしない（すでに「中」状態）
             }}
-            title="自由サイズに戻す（長押しでサイズ調整）"
+            title="自由サイズに戻す／移動（長押しでサイズ調整）"
           >
-            {resizeDragMode ? (cfg.isH ? '↔' : '↕') : '中'}
+            {resizeDragMode ? (cfg.isH ? '↔' : '↕') : '移'}
           </button>
         )
       })()}
@@ -1159,7 +1159,23 @@ export default function App() {
             }}
             title="ツリーを全開（長押しでサイズ調整）"
           >
-            {resizeDragMode ? (cfg.isH ? '↔' : '↕') : '開'}
+            {resizeDragMode ? (cfg.isH ? '↔' : '↕') : { left: '▶', right: '◀', top: '▼', bottom: '▲' }[pos]}
+          </button>
+        )
+      })()}
+      {/* ─ 耳ボタン「回」: ツリーの設置方向を左→上→右→下と回す ─ */}
+      {(() => {
+        const offset = cfg.isH
+          ? { top: 'calc(50% + 74px)', transform: 'none' }
+          : { left: 'calc(50% + 74px)', transform: 'none' }
+        const nextPos = { left: 'top', top: 'right', right: 'bottom', bottom: 'left' }[pos]
+        return (
+          <button
+            style={{ ...earStyle, ...offset, background: 'var(--surface)', color: 'var(--text-muted)', fontSize: 11, fontWeight: 700 }}
+            onClick={() => updateSettings({ treePosition: nextPos, showTree: true })}
+            title="ツリーの位置を回す（左→上→右→下）"
+          >
+            回
           </button>
         )
       })()}

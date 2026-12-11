@@ -1,6 +1,14 @@
-export const VERSION = '1.21'
+export const VERSION = '1.22'
 
 export const CHANGELOG = [
+  {
+    version: '1.22',
+    date: '2026-12-11',
+    items: [
+      'ツリーの耳ボタンに「回」を追加し、押すたびに設置方向が回るようになりました',
+      '耳ボタンの「閉」「開」を方向の矢印に、「中」を「移」に変更しました',
+    ],
+  },
   {
     version: '1.21',
     date: '2026-12-11',
