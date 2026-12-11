@@ -106,7 +106,7 @@ console.log(greet("お試し部屋"));</code></pre><p>等幅フォントで表�
     {
       key: 'table', categoryKey: 'samples', parentKey: null,
       title: 'テーブル',
-      content: `<p>表も作れます。セルを押して書き換えてみてください。</p><table style="min-width: 75px"><colgroup><col><col><col></colgroup><tbody><tr><th colspan="1" rowspan="1"><p>項目</p></th><th colspan="1" rowspan="1"><p>月曜</p></th><th colspan="1" rowspan="1"><p>火曜</p></th></tr><tr><td colspan="1" rowspan="1"><p>朝ごはん</p></td><td colspan="1" rowspan="1"><p>トースト</p></td><td colspan="1" rowspan="1"><p>おにぎり</p></td></tr><tr><td colspan="1" rowspan="1"><p>晩ごはん</p></td><td colspan="1" rowspan="1"><p>カレー</p></td><td colspan="1" rowspan="1"><p>未定（落書き帳で相談中）</p></td></tr></tbody></table>`,
+      content: `<p>表も作れます。ツールバーの⊞ボタンを押すとマス目が出るので、作りたい大きさのマスをタップしてから「◯行 × ◯列で挿入」ボタンを押してください（最大8×8）。下の表のセルを押して書き換えることもできます。</p><table style="min-width: 75px"><colgroup><col><col><col></colgroup><tbody><tr><th colspan="1" rowspan="1"><p>項目</p></th><th colspan="1" rowspan="1"><p>月曜</p></th><th colspan="1" rowspan="1"><p>火曜</p></th></tr><tr><td colspan="1" rowspan="1"><p>朝ごはん</p></td><td colspan="1" rowspan="1"><p>トースト</p></td><td colspan="1" rowspan="1"><p>おにぎり</p></td></tr><tr><td colspan="1" rowspan="1"><p>晩ごはん</p></td><td colspan="1" rowspan="1"><p>カレー</p></td><td colspan="1" rowspan="1"><p>未定（落書き帳で相談中）</p></td></tr></tbody></table><h2>作った後の編集</h2><ul><li><p>表の中にカーソルを置いて⊞ボタンを押すと、行・列の追加と削除ができます</p></li><li><p>セルをくっつけたい時は、左側（または上側）のセルにカーソルを置いて「右のセルと結合」（または「下のセルと結合」）を押します。繰り返し押すと大きく結合できます</p></li><li><p>「セルを分割」は結合済みのセルを元に戻す時に使います。普通のセルでは何も起きません</p></li></ul><p>試しに上の表で、朝ごはんの行を結合してみてください。</p>`,
     },
     {
       key: 'youtube', categoryKey: 'samples', parentKey: null,
