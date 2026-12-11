@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { ALL_TOOLBAR_ITEMS, THEMES, THEME_ROWS, MAX_DB_MB, MAX_STORAGE_MB } from '../hooks/useSettings'
+import { ALL_TOOLBAR_ITEMS, THEMES, THEME_ROWS } from '../hooks/useSettings'
 import { supabase } from '../supabaseClient'
 import { useDialog } from './DialogProvider'
-import PrivacyPolicyModal from './PrivacyPolicyModal'
 import DeleteAccountModal from './DeleteAccountModal'
 
 const POSITION_OPTIONS = [
@@ -26,9 +25,6 @@ export default function SettingsModal({
   const [backupMsg, setBackupMsg] = useState('')
   const [restoring, setRestoring] = useState(false)
   const [selectedBackup, setSelectedBackup] = useState(null)
-  const [dbUsed, setDbUsed] = useState(null)
-  const [storageUsed, setStorageUsed] = useState(null)
-  const [showPrivacy, setShowPrivacy] = useState(false)
   const [showDeleteAccount, setShowDeleteAccount] = useState(false)
   const [xResetMsg, setXResetMsg] = useState('')
 
@@ -64,32 +60,6 @@ export default function SettingsModal({
     patch('theme', key)
     onPreviewTheme(key)
   }
-
-  // DB容量計算
-  useEffect(() => {
-    if (tab !== 'general' || !userId) return
-    const calc = async () => {
-      const { data: nodes } = await supabase.from('nodes').select('content, title').eq('user_id', userId)
-      const textBytes = (nodes || []).reduce((sum, n) => sum + (n.content?.length || 0) + (n.title?.length || 0), 0)
-      setDbUsed(textBytes / 1024 / 1024)
-
-      // ストレージ使用量（images バケットのファイル一覧）
-      try {
-        const { data: files } = await supabase.storage.from('images').list(userId)
-        if (files) {
-          // サイズを合算（Supabase Storageのlistはmetadataにsizeがある）
-          let totalBytes = 0
-          for (const f of files) {
-            totalBytes += f.metadata?.size || 0
-          }
-          setStorageUsed(totalBytes / 1024 / 1024)
-        }
-      } catch {
-        setStorageUsed(null)
-      }
-    }
-    calc()
-  }, [tab, userId])
 
   const handleBackupNow = async () => {
     setBackingUp(true)
@@ -211,52 +181,6 @@ export default function SettingsModal({
               {/* ★ Google Drive設定セクションを追加 */}
               <Section title="外部ストレージ連携">
                 <GoogleDriveSettings settings={localSettings} updateSettings={updateMultipleSettings} />
-              </Section>
-
-              <Section title="ニックネーム">
-                <NicknameEditor value={localSettings.nickname || ''} onChange={v => patch('nickname', v)} />
-              </Section>
-
-              <Section title="容量使用状況">
-                {/* DBテキスト容量 */}
-                <div style={{ marginBottom: 12 }}>
-                  <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>データベース（テキスト）</p>
-                  {dbUsed !== null ? (
-                    <div>
-                      <div style={styles.storageBarBg}>
-                        <div style={{ ...styles.storageBarFill, width: `${Math.min(100,(dbUsed/MAX_DB_MB)*100)}%`, background: dbUsed/MAX_DB_MB > 0.8 ? '#e53e3e' : 'var(--accent)' }} />
-                      </div>
-                      <div style={styles.storageText}>
-                        <span>{dbUsed.toFixed(2)} MB / {MAX_DB_MB} MB</span>
-                        <span style={{ color: 'var(--text-muted)' }}>({((dbUsed/MAX_DB_MB)*100).toFixed(1)}%)</span>
-                      </div>
-                    </div>
-                  ) : <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>計算中…</p>}
-                </div>
-
-                {/* ストレージ（画像）容量 */}
-                <div>
-                  <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 6 }}>ストレージ（画像）</p>
-                  {storageUsed !== null ? (
-                    <div>
-                      <div style={styles.storageBarBg}>
-                        <div style={{ ...styles.storageBarFill, width: `${Math.min(100,(storageUsed/MAX_STORAGE_MB)*100)}%`, background: storageUsed/MAX_STORAGE_MB > 0.8 ? '#e53e3e' : '#38a169' }} />
-                      </div>
-                      <div style={styles.storageText}>
-                        <span>{storageUsed.toFixed(2)} MB / {MAX_STORAGE_MB} MB</span>
-                        <span style={{ color: 'var(--text-muted)' }}>({((storageUsed/MAX_STORAGE_MB)*100).toFixed(1)}%)</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {dbUsed !== null ? '取得できませんでした' : '計算中…'}
-                    </p>
-                  )}
-                </div>
-              </Section>
-
-              <Section title="プライバシー">
-                <button style={styles.textLink} onClick={() => setShowPrivacy(true)}>プライバシーポリシーを表示する</button>
               </Section>
 
               {!isSandbox && <Section title="アカウント削除">
@@ -424,7 +348,6 @@ export default function SettingsModal({
           <button style={styles.saveBtn} onClick={handleSave}>保存</button>
         </div>
 
-        {showPrivacy && <PrivacyPolicyModal onClose={() => setShowPrivacy(false)} />}
         {showDeleteAccount && (
           <DeleteAccountModal settings={localSettings} userId={userId} onClose={() => setShowDeleteAccount(false)} />
         )}
@@ -436,41 +359,21 @@ export default function SettingsModal({
 // ── Google Drive 連携コンポーネント ──
 function GoogleDriveSettings({ settings, updateSettings }) {
   // Drive連携は常時有効。状態表示と手動再接続ボタンのみ提供
-  const hasToken = !!settings?.googleDriveToken
-  const tokenExpiry = settings?.googleDriveTokenExpiry
   const hasRefreshToken = !!settings?.googleProviderRefreshToken
 
-  const tokenStatus = (() => {
-    if (!hasToken) return { ok: false, label: 'トークンなし（Edge Functionで自動取得）' }
-    if (!tokenExpiry) return { ok: true, label: '有効（期限不明）' }
-    const rem = tokenExpiry - Date.now()
-    if (rem <= 0) return { ok: false, label: '期限切れ（次回操作時に自動更新）' }
-    const mins = Math.round(rem / 60000)
-    return { ok: true, label: `有効（あと約 ${mins} 分）` }
-  })()
+
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Google Drive連携</div>
       <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-        ログイン時にDrive連携が自動的に有効になります。画像・ファイルの添付にはDrive接続が必要です。
+        添付ファイルはあなたのGoogle Driveに保存されます。連携はログイン時に自動で行われます。
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 14px', background: 'var(--surface)', borderRadius: 8, border: '1px solid var(--border)', fontSize: 12 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ color: 'var(--text-muted)' }}>アクセストークン</span>
-          <span style={{ color: tokenStatus.ok ? '#16a34a' : 'var(--text-muted)', fontWeight: 600 }}>
-            {tokenStatus.ok ? '✅' : '⚪'} {tokenStatus.label}
-          </span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ color: 'var(--text-muted)' }}>自動更新（Edge Function）</span>
-          <span style={{ color: hasRefreshToken ? '#16a34a' : '#dc2626', fontWeight: 600 }}>
-            {hasRefreshToken ? '✅ 利用可能' : '❌ 未取得（再ログイン推奨）'}
-          </span>
-        </div>
+      <div style={{ fontSize: 13, color: 'var(--text)' }}>
+        {hasRefreshToken ? '✅ 連携中' : '⚠ 連携できていません。再ログインしてください'}
       </div>
       <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5, padding: '0 2px' }}>
-        接続が切れた場合はアプリ上部に「Drive再接続」バナーが自動表示されます。バナーの「再接続する」を押すとログイン中のGoogleアカウントで再認証されます。
+        接続が切れた場合は画面上部に再接続バナーが表示されます。
       </div>
     </div>
   )
@@ -611,42 +514,6 @@ function ToolbarEditor({ allItems, enabledIds, onChange }) {
   )
 }
 
-function NicknameEditor({ value, onChange }) {
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const handleSave = async () => {
-    if (!value.trim()) return
-    setSaving(true)
-    try {
-      await supabase.auth.updateUser({ data: { nickname: value.trim() } })
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
-    } catch {}
-    setSaving(false)
-  }
-  return (
-    <div>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <input
-          type="text"
-          value={value}
-          onChange={e => { onChange(e.target.value.slice(0, 20)); setSaved(false) }}
-          maxLength={20}
-          placeholder="ニックネームを入力"
-          style={{ flex: 1, padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, background: 'var(--bg)', color: 'var(--text)', outline: 'none' }}
-        />
-        <button
-          onClick={handleSave}
-          disabled={saving || !value.trim()}
-          style={{ padding: '8px 14px', background: saved ? '#38a169' : 'var(--accent)', color: 'white', border: 'none', borderRadius: 6, fontSize: 13, cursor: 'pointer', whiteSpace: 'nowrap', opacity: !value.trim() ? 0.5 : 1 }}
-        >
-          {saving ? '…' : saved ? '✅ 保存済' : '保存'}
-        </button>
-      </div>
-      <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 5 }}>管理者パネルで識別に使われます（最大20文字）</p>
-    </div>
-  )
-}
 
 function Section({ title, children }) {
   return (
@@ -666,7 +533,7 @@ function Toggle({ value, onChange }) {
 
 const styles = {
   overlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  modal: { background: 'var(--bg)', borderRadius: 16, width: 500, maxWidth: '92vw', height: 'min(85vh, 680px)', maxHeight: '85vh', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 60px rgba(0,0,0,0.25)' },
+  modal: { background: 'var(--bg)', borderRadius: 16, width: 500, maxWidth: '92vw', height: 'min(94vh, 860px)', maxHeight: '94vh', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 60px rgba(0,0,0,0.25)' },
   header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px 12px', borderBottom: '1px solid var(--border)' },
   title: { fontSize: 17, fontWeight: 700, color: 'var(--text)' },
   closeBtn: { background: 'none', border: 'none', fontSize: 16, cursor: 'pointer', color: 'var(--text-muted)', width: 28, height: 28, borderRadius: 6 },

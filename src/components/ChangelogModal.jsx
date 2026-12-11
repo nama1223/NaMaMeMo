@@ -1,6 +1,15 @@
-export const VERSION = '1.26'
+export const VERSION = '1.27'
 
 export const CHANGELOG = [
+  {
+    version: '1.27',
+    date: '2026-12-11',
+    items: [
+      'アカウント情報や使い方を、画面上部から確認できるようになりました',
+      '公開ページでメモのタイトルや本文を検索できるようになりました',
+      '設定画面を広くし、Google Driveの接続状態を分かりやすくしました',
+    ],
+  },
   {
     version: '1.26',
     date: '2026-12-11',

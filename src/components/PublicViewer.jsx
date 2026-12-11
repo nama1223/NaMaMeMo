@@ -14,7 +14,8 @@ export default function PublicViewer({ rootId }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [fileViewer, setFileViewer] = useState(null); // ★ 添付ファイル閲覧用
-  const [commentInfo, setCommentInfo] = useState(null); // コメント設定 { mode, admin_name }（オフや取得失敗なら欄ごと出さない）
+  const [commentInfo, setCommentInfo] = useState(null);
+  const [treeSearch, setTreeSearch] = useState(''); // コメント設定 { mode, admin_name }（オフや取得失敗なら欄ごと出さない）
 
   // ── レスポンシブ＆メニュー開閉状態 ──
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
@@ -270,7 +271,15 @@ export default function PublicViewer({ rootId }) {
           )}
         </div>
 
-        {rootNode && (
+        <input value={treeSearch} onChange={e => setTreeSearch(e.target.value)} placeholder="タイトル・本文を検索" aria-label="公開されたメモを検索" style={{ width: '100%', padding: '9px 10px', border: '1px solid #d1d1d6', borderRadius: 8, fontSize: 14, marginBottom: 10, background: 'white', color: '#222' }} />
+        {treeSearch.trim() ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {nodes.filter(n => `${n.title || ''} ${(n.content || '').replace(/<[^>]*>/g, ' ')}`.toLocaleLowerCase().includes(treeSearch.trim().toLocaleLowerCase()))
+              .sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ja'))
+              .map(n => <button key={n.id} onClick={() => handleNodeSelect(n)} style={{ padding: '8px', border: '1px solid #e5e5e7', borderRadius: 7, textAlign: 'left', background: activeNode?.id === n.id ? '#e2e8f0' : 'white', color: '#333', fontSize: 13, cursor: 'pointer', wordBreak: 'break-word' }}>{n.title || '無題のメモ'}</button>)}
+            {nodes.filter(n => `${n.title || ''} ${(n.content || '').replace(/<[^>]*>/g, ' ')}`.toLocaleLowerCase().includes(treeSearch.trim().toLocaleLowerCase())).length === 0 && <p style={{ fontSize: 13, color: '#888' }}>見つかりませんでした</p>}
+          </div>
+        ) : rootNode && (
           <div>
             <div
               style={{

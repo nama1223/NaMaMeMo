@@ -7,6 +7,8 @@ import { MAX_LOGIN_COUNT } from './hooks/useSettings'
 import TreePane from './components/TreePane'
 import EditorPane from './components/EditorPane'
 import SettingsModal from './components/SettingsModal'
+import AccountModal from './components/AccountModal'
+import { MANUAL_URL } from './utils/manual'
 import ChangelogModal, { VERSION } from './components/ChangelogModal'
 import PrivacyPolicyModal from './components/PrivacyPolicyModal'
 import AdminModal, { isAdmin } from './components/AdminModal'
@@ -74,7 +76,7 @@ const EAR_W = 28, EAR_H = 44, TAB_PX = 4
 const RESIZE_LONGPRESS_MS = 400
 
 export default function App() {
-  const { toast: notifyToast, banner } = useDialog()
+  const { toast: notifyToast, banner, confirm } = useDialog()
   const urlParams = new URLSearchParams(window.location.search);
   let publicId = urlParams.get('p');
   
@@ -91,6 +93,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [changelogOpen, setChangelogOpen] = useState(false)
   const [privacyOpen, setPrivacyOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   const [adminOpen, setAdminOpen] = useState(false)
   const [reminderModal, setReminderModal] = useState(null)
   const [toast, setToast] = useState(null)
@@ -936,7 +940,31 @@ export default function App() {
           }
           showToast(`✅ インポート完了: ${data.nodes.length}件`)
         } else {
-          await insertNode(rootNode, null, maxPos + 1)
+          // 選択中ノードがあれば、子として取り込むか確認する（マニュアル更新用）
+          const selectedNode = nodes.find(n => n.id === selectedId)
+          let importedAsChild = false
+          if (selectedNode && await confirm(`選択中のノード「${selectedNode.title}」の子として取り込みますか？\nキャンセルするとツリーの最下段に追加します。`)) {
+            const existingChildren = nodes.filter(n => n.parent_id === selectedNode.id)
+            if (existingChildren.length > 0 && await confirm(`「${selectedNode.title}」の既存の子ノード ${existingChildren.length} 件（子孫含む）を削除して置き換えますか？\nキャンセルすると既存の子はそのまま残ります。`)) {
+              // 子孫をすべて集めて削除し、取り込みルートの子を直接ぶら下げる
+              const toDelete = []
+              const collect = (pid) => { for (const c of nodes.filter(n => n.parent_id === pid)) { toDelete.push(c.id); collect(c.id) } }
+              collect(selectedNode.id)
+              if (toDelete.length > 0) {
+                const { error } = await supabase.from('nodes').delete().in('id', toDelete)
+                if (error) throw new Error(error.message)
+              }
+              const rootChildren = data.nodes.filter(c => c.parent_id === rootNode.id)
+                .sort((a, b) => (a.position || 0) - (b.position || 0))
+              for (let i = 0; i < rootChildren.length; i++) {
+                await insertNode(rootChildren[i], selectedNode.id, i)
+              }
+            } else {
+              await insertNode(rootNode, selectedNode.id, existingChildren.length)
+            }
+            importedAsChild = true
+          }
+          if (!importedAsChild) await insertNode(rootNode, null, maxPos + 1)
           showToast(`✅ インポート完了: ${rootNode.title} (${data.nodes.length}件)`)
         }
         // Drive移設キューに積む（全インポートノード）
@@ -950,7 +978,7 @@ export default function App() {
     } catch (err) {
       banner('インポートに失敗しました: ' + err.message)
     }
-  }, [nodes, session?.user?.id, activeCategoryId, showToast])
+  }, [nodes, session?.user?.id, activeCategoryId, showToast, selectedId, confirm])
 
   const handleMoveNode = useCallback(async (nodeId, dir) => await moveNode(nodeId, dir), [moveNode])
   const handleMoveNodeTo = useCallback(async (nodeId, targetId, p) => await moveNodeTo(nodeId, targetId, p), [moveNodeTo])
@@ -1238,7 +1266,6 @@ export default function App() {
           <button style={styles.versionBtn} onClick={() => setChangelogOpen(true)} title="更新履歴">
             ver.{VERSION}
           </button>
-          <button style={styles.privacyLink} onClick={() => setPrivacyOpen(true)}>プライバシーポリシー</button>
         </div>
         <div style={styles.headerRight}>
           {userIsAdmin && (
@@ -1253,10 +1280,11 @@ export default function App() {
             <ReloadIcon />
           </button>
 
+          <button style={styles.iconBtn} onClick={() => setHelpOpen(true)} title="ヘルプ" aria-label="ヘルプ">？</button>
           <button style={styles.iconBtn} onClick={() => setSettingsOpen(true)} title="設定">
             <GearIcon />
           </button>
-          <img src={session.user.user_metadata?.avatar_url} alt="avatar" style={styles.avatar} />
+          <button onClick={() => setAccountOpen(true)} title="アカウント" aria-label="アカウント" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', display: 'flex' }}><img src={session.user.user_metadata?.avatar_url} alt="avatar" style={styles.avatar} /></button>
           <button style={styles.logoutBtn} onClick={() => { clearDriveTokenCache(); supabase.auth.signOut({ scope: 'local' }) }}>{sandboxUser ? '体験を終了' : 'ログアウト'}</button>
         </div>
       </header>
@@ -1335,6 +1363,12 @@ export default function App() {
       )}
       {changelogOpen && <ChangelogModal onClose={() => setChangelogOpen(false)} />}
       {privacyOpen && <PrivacyPolicyModal onClose={() => setPrivacyOpen(false)} />}
+      {accountOpen && <AccountModal user={session.user} settings={settings} onUpdate={updateSettings} isSandbox={sandboxUser} onClose={() => setAccountOpen(false)} />}
+      {helpOpen && <div style={helpStyles.overlay} onClick={e => { if (e.target === e.currentTarget) setHelpOpen(false) }}><div style={helpStyles.modal}>
+        <div style={helpStyles.header}><strong>ヘルプ</strong><button onClick={() => setHelpOpen(false)} style={helpStyles.close}>✕</button></div>
+        <div style={helpStyles.body}>{MANUAL_URL ? <a href={MANUAL_URL} target="_blank" rel="noreferrer" style={helpStyles.link}>マニュアル（新しいタブで開きます）</a> : <p style={helpStyles.text}>マニュアルは準備中です。まずは体験部屋のサンプルをどうぞ</p>}
+          <button onClick={() => { setHelpOpen(false); setPrivacyOpen(true) }} style={helpStyles.linkButton}>プライバシーポリシー</button></div>
+      </div></div>}
       {adminOpen && <AdminModal onClose={() => { setAdminOpen(false); refreshAdminPendingCount() }} currentUserId={session.user.id} onRunDiagnostics={runDriveDiagnostics} settings={settings} />}
       {commentAdminNodeId && (() => {
         const n = nodes.find(x => x.id === commentAdminNodeId)
@@ -1409,7 +1443,6 @@ const styles = {
   headerRight: { display: 'flex', alignItems: 'center', gap: 6 },
   logo: { fontSize: 15, fontWeight: 700 },
   versionBtn: { background: 'none', border: '1px solid rgba(255,255,255,0.25)', borderRadius: 4, color: 'rgba(255,255,255,0.65)', fontSize: 10, padding: '2px 6px', cursor: 'pointer', letterSpacing: '0.02em' },
-  privacyLink: { background: 'none', border: 'none', color: 'rgba(255,255,255,0.65)', fontSize: 11, padding: '2px 2px', cursor: 'pointer', textDecoration: 'underline', whiteSpace: 'nowrap' },
   iconBtn: { background: 'none', border: 'none', color: 'var(--header-text)', width: 32, height: 32, borderRadius: 6, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 },
   avatar: { width: 26, height: 26, borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)' },
   logoutBtn: { padding: '3px 10px', background: 'transparent', border: '1px solid rgba(255,255,255,0.3)', borderRadius: 6, color: 'var(--header-text)', cursor: 'pointer', fontSize: 12 },
@@ -1426,4 +1459,11 @@ const styles = {
   fetchErrorBanner: { display: 'flex', alignItems: 'center', gap: 10, padding: '7px 16px', background: 'rgba(180,90,0,0.92)', color: 'white', fontSize: 13, flexShrink: 0, zIndex: 10 },
   driveReconnectBanner: { display: 'flex', alignItems: 'center', gap: 10, padding: '7px 16px', background: 'rgba(220,80,30,0.92)', color: 'white', fontSize: 13, flexShrink: 0, zIndex: 10 },
   driveReconnectBtn: { padding: '4px 14px', background: 'white', color: '#c02000', border: 'none', borderRadius: 6, fontSize: 12, cursor: 'pointer', fontWeight: 700, marginLeft: 'auto', whiteSpace: 'nowrap' },
+}
+
+const helpStyles = {
+  overlay: { position: 'fixed', inset: 0, zIndex: 210, background: 'rgba(0,0,0,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 },
+  modal: { width: 360, maxWidth: '94vw', background: 'var(--bg)', color: 'var(--text)', borderRadius: 14, boxShadow: '0 20px 60px rgba(0,0,0,.25)' },
+  header: { display: 'flex', justifyContent: 'space-between', padding: '16px 18px', borderBottom: '1px solid var(--border)' }, close: { background: 'none', border: 0, color: 'var(--text-muted)', cursor: 'pointer' },
+  body: { display: 'flex', flexDirection: 'column', gap: 16, padding: 18 }, text: { fontSize: 13, lineHeight: 1.6 }, link: { color: 'var(--accent)', fontSize: 14 }, linkButton: { background: 'none', border: 0, padding: 0, color: 'var(--accent)', textDecoration: 'underline', cursor: 'pointer', fontSize: 14, textAlign: 'left' },
 }
