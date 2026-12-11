@@ -189,15 +189,19 @@ export default function App() {
         .eq('user_id', session.user.id)
       if (!data) return
       const q = searchQuery.toLowerCase()
+      const catOrder = new Map(categories.map((c, i) => [c.id, i]))
       setCrossSearchNodes(data.filter(n => {
         if ((n.content || '').includes('__TRASH_NODE__')) return false
         const titleMatch = (n.title || '').toLowerCase().includes(q)
         const plain = (n.content || '').replace(/<[^>]*>?/gm, '')
         return titleMatch || plain.toLowerCase().includes(q)
-      }))
+      }).sort((a, b) =>
+        (catOrder.get(a.category_id) ?? 999) - (catOrder.get(b.category_id) ?? 999)
+        || (a.position || 0) - (b.position || 0)
+        || (a.title || '').localeCompare(b.title || '', 'ja')))
     }, 300)
     return () => clearTimeout(timer)
-  }, [searchQuery, session?.user?.id])
+  }, [searchQuery, session?.user?.id, categories])
   const handleSelectCrossNode = useCallback((node) => {
     if (node.category_id && node.category_id !== activeCategoryId) setActiveCategoryId(node.category_id)
     setSelectedId(node.id); saveLastSelectedId(node.id)
