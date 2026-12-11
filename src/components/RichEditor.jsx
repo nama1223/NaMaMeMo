@@ -851,8 +851,15 @@ function compressImage(src, quality = 0.7, maxWidth = 1280) {
       if (w > maxWidth) { h = Math.round(h * maxWidth / w); w = maxWidth }
       const canvas = document.createElement('canvas')
       canvas.width = w; canvas.height = h
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h)
-      resolve({ dataUrl: canvas.toDataURL('image/jpeg', quality) })
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(img, 0, 0, w, h)
+      // 透過を含む画像は JPEG にすると背景が潰れるため WebP で出す
+      let hasAlpha = false
+      try {
+        const px = ctx.getImageData(0, 0, w, h).data
+        for (let i = 3; i < px.length; i += 4) { if (px[i] < 255) { hasAlpha = true; break } }
+      } catch { /* 読めない場合は従来どおり JPEG */ }
+      resolve({ dataUrl: canvas.toDataURL(hasAlpha ? 'image/webp' : 'image/jpeg', quality) })
     }
     img.onerror = () => resolve(null)
     img.src = src
@@ -1562,7 +1569,7 @@ if (!isSwitch && editor.isFocused) {
           if (compressed) {
             const res = await fetch(compressed.dataUrl);
             const blob = await res.blob();
-            const ext = file.name.split('.').pop() || 'jpg';
+            const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
             const path = `${userId}/thumb_${Date.now()}.${ext}`;
             const { error } = await supabase.storage.from('images').upload(path, blob, { contentType: blob.type });
             if (error) throw error;
@@ -2815,11 +2822,13 @@ function ImageModal({ settings }) {
   const [blobUrl, setBlobUrl] = useState(null)
   const [loading, setLoading] = useState(false)
   const [showModal, setShowModal] = useState(false)
+  const [openCount, setOpenCount] = useState(0)
   
   useEffect(() => {
     const onClick = e => { 
       if (Date.now() - g_lastContextMenuTime < 500) return;
       if(e.target.tagName==='IMG'&&e.target.closest('.tiptap')&&e.button===0) {
+        setOpenCount(c => c + 1)
         setTargetData({
           src: e.target.src,
           driveId: e.target.getAttribute('data-drive-id')
@@ -2912,9 +2921,14 @@ function ImageModal({ settings }) {
 
   if (!showModal) return null
 
+  // アニメーション画像（WebP/GIF）が開くたびに最初から再生されるよう、
+  // img を作り直し、URL にも開いた回数の目印を付けて再デコードさせる
+  const rawSrc = blobUrl || targetData.src
+  const displaySrc = /^(blob:|https?:)/.test(rawSrc) ? `${rawSrc}#r${openCount}` : rawSrc
+
   return (
     <div style={styles.modal} onClick={close}>
-      <img src={blobUrl || targetData.src} alt="" style={styles.modalImg} onClick={e=>e.stopPropagation()} />
+      <img key={openCount} src={displaySrc} alt="" style={styles.modalImg} onClick={e=>e.stopPropagation()} />
       <button style={styles.modalClose} onClick={close}>✕</button>
     </div>
   )
