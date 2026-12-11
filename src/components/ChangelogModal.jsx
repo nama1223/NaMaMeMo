@@ -1,6 +1,13 @@
-export const VERSION = '1.20'
+export const VERSION = '1.21'
 
 export const CHANGELOG = [
+  {
+    version: '1.21',
+    date: '2026-12-11',
+    items: [
+      'アニメーション画像の拡大表示が開くたびに最初から再生されるよう、もう一度修正しました',
+    ],
+  },
   {
     version: '1.20',
     date: '2026-12-11',

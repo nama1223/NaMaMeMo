@@ -2922,9 +2922,15 @@ function ImageModal({ settings }) {
   if (!showModal) return null
 
   // アニメーション画像（WebP/GIF）が開くたびに最初から再生されるよう、
-  // img を作り直し、URL にも開いた回数の目印を付けて再デコードさせる
+  // img を作り直し、URL にも開いた回数の目印を付けて再デコードさせる。
+  // http(s) URL は # 目印が画像キャッシュに無視されるためクエリで付ける
+  // （実測: 同URL・#付きは最終コマのまま、?付きは最初から再生）。
   const rawSrc = blobUrl || targetData.src
-  const displaySrc = /^(blob:|https?:)/.test(rawSrc) ? `${rawSrc}#r${openCount}` : rawSrc
+  const displaySrc = rawSrc.startsWith('blob:')
+    ? `${rawSrc}#r${openCount}`
+    : /^https?:/.test(rawSrc)
+      ? `${rawSrc}${rawSrc.includes('?') ? '&' : '?'}r=${openCount}`
+      : rawSrc
 
   return (
     <div style={styles.modal} onClick={close}>
