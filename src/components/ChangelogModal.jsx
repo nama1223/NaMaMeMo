@@ -1,6 +1,13 @@
-export const VERSION = '1.19'
+export const VERSION = '1.20'
 
 export const CHANGELOG = [
+  {
+    version: '1.20',
+    date: '2026-12-11',
+    items: [
+      'サンドボックスの添付が専用スペースに保存されるよう修正しました',
+    ],
+  },
   {
     version: '1.19',
     date: '2026-12-11',

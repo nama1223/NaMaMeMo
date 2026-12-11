@@ -469,6 +469,10 @@ export default function App() {
           // provider_refresh_token は OAuth 直後のこのタイミングにしか含まれない → 即保存
           if (session.provider_refresh_token) {
             updateSettings({ googleProviderRefreshToken: session.provider_refresh_token })
+            // サーバー側にも保存する（サンドボックスの添付は体験者のブラウザに
+            // トークンが無いため、サーバー保管が無いと専用アカウントの Drive に書けない）
+            supabase.rpc('save_my_drive_refresh_token', { p_token: session.provider_refresh_token })
+              .then(({ error }) => { if (error) console.warn('[DriveToken] サーバー保存失敗:', error.message) })
           }
 
           // Drive連携は常時有効（ログイン＝Drive認証済みのため）

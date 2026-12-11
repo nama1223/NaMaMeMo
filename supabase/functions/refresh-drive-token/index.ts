@@ -41,10 +41,24 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     )
 
-    // 方法1: auth.identities テーブルを直接クエリ
+    // 方法0: drive_tokens テーブル（ログイン時にクライアントが保存したもの）
+    // サンドボックスの添付はこの経路で専用アカウントの Drive に書く
     let providerRefreshToken: string | null = null
 
-    const { data: identityRow, error: identityErr } = await adminClient
+    const { data: tokenRow } = await adminClient
+      .from('drive_tokens')
+      .select('refresh_token')
+      .eq('user_id', user.id)
+      .single()
+
+    if (tokenRow?.refresh_token) {
+      providerRefreshToken = tokenRow.refresh_token
+    }
+
+    // 方法1: auth.identities テーブルを直接クエリ
+    const { data: identityRow, error: identityErr } = providerRefreshToken
+      ? { data: null, error: null }
+      : await adminClient
       .schema('auth')
       .from('identities')
       .select('identity_data')
