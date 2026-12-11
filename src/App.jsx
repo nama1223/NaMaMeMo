@@ -946,8 +946,11 @@ export default function App() {
           let importedAsChild = false
           if (selectedNode && await confirm(`選択中のノード「${selectedNode.title}」の子として取り込みますか？\nキャンセルするとツリーの最下段に追加します。`)) {
             const existingChildren = nodes.filter(n => n.parent_id === selectedNode.id)
-            if (existingChildren.length > 0 && await confirm(`「${selectedNode.title}」の既存の子ノード ${existingChildren.length} 件（子孫含む）を削除して置き換えますか？\nキャンセルすると既存の子はそのまま残ります。`)) {
-              // 子孫をすべて集めて削除し、取り込みルートの子を直接ぶら下げる
+            let replace = false
+            if (existingChildren.length > 0) {
+              replace = await confirm(`「${selectedNode.title}」の既存の子ノード ${existingChildren.length} 件（子孫含む）を削除して置き換えますか？\nキャンセルすると既存の子の後ろに追加します。`)
+            }
+            if (replace) {
               const toDelete = []
               const collect = (pid) => { for (const c of nodes.filter(n => n.parent_id === pid)) { toDelete.push(c.id); collect(c.id) } }
               collect(selectedNode.id)
@@ -955,13 +958,18 @@ export default function App() {
                 const { error } = await supabase.from('nodes').delete().in('id', toDelete)
                 if (error) throw new Error(error.message)
               }
-              const rootChildren = data.nodes.filter(c => c.parent_id === rootNode.id)
-                .sort((a, b) => (a.position || 0) - (b.position || 0))
-              for (let i = 0; i < rootChildren.length; i++) {
-                await insertNode(rootChildren[i], selectedNode.id, i)
-              }
-            } else {
-              await insertNode(rootNode, selectedNode.id, existingChildren.length)
+            }
+            // 取り込みルート自体は作らず、その子を選択ノードへ直接ぶら下げる（二重親防止）
+            const rootChildren = data.nodes.filter(c => c.parent_id === rootNode.id)
+              .sort((a, b) => (a.position || 0) - (b.position || 0))
+            const basePos = replace ? 0 : existingChildren.length
+            for (let i = 0; i < rootChildren.length; i++) {
+              await insertNode(rootChildren[i], selectedNode.id, basePos + i)
+            }
+            // 選択ノードの本文が空、または置き換え時は、取り込みルートの本文を引き継ぐ
+            const selContent = (selectedNode.content || '').replace(/<[^>]*>/g, '').trim()
+            if ((replace || !selContent) && rootNode.content) {
+              await supabase.from('nodes').update({ content: rootNode.content }).eq('id', selectedNode.id)
             }
             importedAsChild = true
           }
