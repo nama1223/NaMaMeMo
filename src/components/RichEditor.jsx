@@ -2226,11 +2226,12 @@ if (!isSwitch && editor.isFocused) {
                       return <button key={i} aria-label={`${r}行${c}列`}
                         onMouseDown={e=>e.preventDefault()}
                         onMouseEnter={()=>setTableSizeHover({rows:r,cols:c})}
-                        onClick={()=>{sl(()=>editor.chain().focus().insertTable({rows:r,cols:c,withHeaderRow:true}).run())();setOpenPopover(null)}}
+                        onClick={()=>setTableSizeHover({rows:r,cols:c})}
                         style={{width:22,height:22,padding:0,borderRadius:3,cursor:'pointer',border:'1px solid var(--border)',background:on?'var(--accent)':'var(--surface)'}} />
                     })}
                   </div>
-                  <div style={{fontSize:10,color:'var(--text-muted)',padding:'0 8px 4px'}}>マスを選んで押すと挿入（最大8×8）</div>
+                  <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>editor.chain().focus().insertTable({rows:tableSizeHover.rows,cols:tableSizeHover.cols,withHeaderRow:true}).run())();setOpenPopover(null)}} style={{...tmBtn,fontWeight:700,color:'var(--accent)'}}>📊 {tableSizeHover.rows}行 × {tableSizeHover.cols}列で挿入</button>
+                  <div style={{fontSize:10,color:'var(--text-muted)',padding:'0 8px 4px'}}>マスをタップして大きさを決め、挿入ボタンを押してください（最大8×8）</div>
                 </>) : (<>
                   <div style={{fontSize:10,color:'var(--text-muted)',padding:'2px 8px',fontWeight:700}}>行</div>
                   <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>editor.chain().focus().addRowBefore().run())();setOpenPopover(null)}} style={tmBtn}>↑ 上に行を追加</button>
