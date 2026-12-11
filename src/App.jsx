@@ -1375,7 +1375,10 @@ export default function App() {
       {accountOpen && <AccountModal user={session.user} settings={settings} onUpdate={updateSettings} isSandbox={sandboxUser} onClose={() => setAccountOpen(false)} />}
       {helpOpen && <div style={helpStyles.overlay} onClick={e => { if (e.target === e.currentTarget) setHelpOpen(false) }}><div style={helpStyles.modal}>
         <div style={helpStyles.header}><strong>ヘルプ</strong><button onClick={() => setHelpOpen(false)} style={helpStyles.close}>✕</button></div>
-        <div style={helpStyles.body}>{MANUAL_URL ? <a href={MANUAL_URL} target="_blank" rel="noreferrer" style={helpStyles.link}>マニュアル（ブラウザで開きます）</a> : <p style={helpStyles.text}>マニュアルは準備中です。まずは体験部屋のサンプルをどうぞ</p>}
+        <div style={helpStyles.body}>{MANUAL_URL ? <>
+            <a href={MANUAL_URL} target="_blank" rel="noreferrer" style={helpStyles.link}>マニュアル</a>
+            <button onClick={async () => { try { await navigator.clipboard.writeText(MANUAL_URL); showToast('マニュアルのURLをコピーしました') } catch { showToast('コピーに失敗しました') } }} style={helpStyles.linkButton}>マニュアルのURLをコピー（ブラウザに貼って開く用）</button>
+          </> : <p style={helpStyles.text}>マニュアルは準備中です。まずは体験部屋のサンプルをどうぞ</p>}
           <button onClick={() => { setHelpOpen(false); setPrivacyOpen(true) }} style={helpStyles.linkButton}>プライバシーポリシー</button></div>
       </div></div>}
       {adminOpen && <AdminModal onClose={() => { setAdminOpen(false); refreshAdminPendingCount() }} currentUserId={session.user.id} onRunDiagnostics={runDriveDiagnostics} settings={settings} />}
