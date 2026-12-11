@@ -2984,15 +2984,16 @@ function ImageModal({ settings }) {
 // ★ ポイント：onMouseDownでpreventDefaultしてエディタfocusを奪わない
 function TbPopover({ children, onClose }) {
   const ref = useRef(null)
-  const [alignRight, setAlignRight] = useState(false)
+  const [shiftX, setShiftX] = useState(0)
 
   useEffect(() => {
-    // マウント後に右端チェック → はみ出すなら右寄せに切り替え
+    // マウント後に画面端チェック → はみ出す分だけ横にずらして画面内に収める
     if (ref.current) {
       const rect = ref.current.getBoundingClientRect()
-      if (rect.right > window.innerWidth - 8) {
-        setAlignRight(true)
-      }
+      let shift = 0
+      if (rect.right > window.innerWidth - 8) shift = (window.innerWidth - 8) - rect.right
+      if (rect.left + shift < 8) shift = 8 - rect.left
+      if (shift !== 0) setShiftX(shift)
     }
   }, [])
 
@@ -3008,8 +3009,8 @@ function TbPopover({ children, onClose }) {
       onPointerDown={e => e.stopPropagation()}
       style={{
         position:'absolute', top:'calc(100% + 4px)', zIndex:600,
-        left: alignRight ? 'auto' : 0,
-        right: alignRight ? 0 : 'auto',
+        left: 0,
+        transform: shiftX ? `translateX(${shiftX}px)` : undefined,
         background:'var(--bg)', border:'1.5px solid var(--border)',
         borderRadius:10, boxShadow:'0 6px 24px rgba(0,0,0,0.2)',
         padding:'8px', minWidth:'max-content',
