@@ -20,7 +20,22 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
       }
     })
 
-    wb.register().catch(err => console.warn('[NaMaMeMo] SW登録失敗:', err))
+    // 新しいSWが待機状態になったらアプリ側へ知らせる（更新バナー表示用）
+    const notifyWaiting = () => window.dispatchEvent(new CustomEvent('namamemo-sw-update'))
+    wb.addEventListener('waiting', notifyWaiting)
+    wb.addEventListener('externalwaiting', notifyWaiting)
+
+    wb.register().then(reg => {
+      if (!reg) return
+      window.__swRegistration = reg
+      if (reg.waiting && navigator.serviceWorker.controller) notifyWaiting()
+      // PWAは長く開きっぱなしになるため、定期的に更新確認する
+      const checkUpdate = () => { reg.update().catch(() => {}) }
+      setInterval(checkUpdate, 30 * 60 * 1000)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkUpdate()
+      })
+    }).catch(err => console.warn('[NaMaMeMo] SW登録失敗:', err))
   })
 }
 

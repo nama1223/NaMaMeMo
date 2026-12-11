@@ -100,6 +100,34 @@ export default function App() {
   const [toast, setToast] = useState(null)
   const [resizeDragMode, setResizeDragMode] = useState(false)
   const [updateBanner, setUpdateBanner] = useState(false)
+  const [swUpdateBanner, setSwUpdateBanner] = useState(false)
+  useEffect(() => {
+    const handler = () => setSwUpdateBanner(true)
+    window.addEventListener('namamemo-sw-update', handler)
+    return () => window.removeEventListener('namamemo-sw-update', handler)
+  }, [])
+  const applySwUpdate = useCallback(async () => {
+    const reg = window.__swRegistration || await navigator.serviceWorker?.getRegistration().catch(() => null)
+    if (reg?.waiting) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true })
+      reg.waiting.postMessage({ type: 'SKIP_WAITING' })
+      setTimeout(() => window.location.reload(), 1500)
+    } else {
+      window.location.reload()
+    }
+  }, [])
+  const handleReload = useCallback(async () => {
+    try {
+      const reg = window.__swRegistration || await navigator.serviceWorker?.getRegistration().catch(() => null)
+      if (reg) {
+        await reg.update().catch(() => {})
+        // installing 中なら完了を少し待つ
+        if (reg.installing) await new Promise(r => setTimeout(r, 1200))
+        if (reg.waiting) { await applySwUpdate(); return }
+      }
+    } catch {}
+    window.location.reload()
+  }, [applySwUpdate])
   const [previewTheme, setPreviewTheme] = useState(null)
   const [shareModal, setShareModal] = useState(null) // { title, text, url, files:[] }
   const [commentBadges, setCommentBadges] = useState({ byNode: {}, byCategory: {}, total: 0 }) // コメント新着バッジ
@@ -1285,7 +1313,7 @@ export default function App() {
               {adminPendingCount > 0 && <span style={{ position: 'absolute', top: -5, right: -5, minWidth: 17, height: 17, padding: '0 4px', borderRadius: 10, background: '#e53e3e', color: 'white', fontSize: 10, fontWeight: 700, lineHeight: '17px', textAlign: 'center' }}>{adminPendingCount}</span>}
             </button>
           )}
-          <button style={styles.iconBtn} onClick={() => window.location.reload()} title="リロード">
+          <button style={styles.iconBtn} onClick={handleReload} title="リロード（更新確認つき）">
             <ReloadIcon />
           </button>
 
@@ -1300,6 +1328,15 @@ export default function App() {
 
       {sandboxUser && <div style={styles.sandboxBanner}>体験用サンドボックスです。みんなで自由に編集できます。サンプルはカテゴリ4つ分あります（ツリー上部で切替）。内容は毎週月曜の深夜3時にリセットされます</div>}
 
+      {swUpdateBanner && (
+        <div style={styles.updateBanner}>
+          <span style={{ fontWeight: 600 }}>新しいバージョンがあります</span>
+          <button style={styles.updateBannerBtn} onClick={() => { setSwUpdateBanner(false); applySwUpdate() }}>
+            今すぐ更新
+          </button>
+          <button style={styles.updateBannerClose} onClick={() => setSwUpdateBanner(false)}>✕</button>
+        </div>
+      )}
       {updateBanner && (
         <div style={styles.updateBanner}>
           <span style={{ fontWeight: 600 }}>他の端末で更新があります</span>
