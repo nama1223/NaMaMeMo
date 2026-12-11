@@ -1,5 +1,6 @@
 import { useEditor, EditorContent, Extension, Node, ReactRenderer } from '@tiptap/react'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { TableMap, CellSelection } from '@tiptap/pm/tables'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import StarterKit from '@tiptap/starter-kit'
 import { TextStyle } from '@tiptap/extension-text-style'
@@ -29,6 +30,29 @@ import LinkPreviews from './LinkPreviews'
 
 // ── 長押しタップ暴発防止用のグローバルタイマー ──
 let g_lastContextMenuTime = 0;
+
+
+// 現在のセルを右／下の隣セルと結合する（タッチ端末ではセル範囲選択が取れないため）
+function mergeWithNeighbor(editor, dir) {
+  const { state } = editor
+  const $from = state.selection.$from
+  let cellPos = null, tablePos = null, tableNode = null
+  for (let d = $from.depth; d > 0; d--) {
+    const node = $from.node(d)
+    if (node.type.name === 'tableCell' || node.type.name === 'tableHeader') cellPos = $from.before(d)
+    if (node.type.name === 'table') { tablePos = $from.before(d); tableNode = node; break }
+  }
+  if (cellPos === null || !tableNode) return false
+  const map = TableMap.get(tableNode)
+  const rect = map.findCell(cellPos - tablePos - 1)
+  const targetCol = dir === 'right' ? rect.right : rect.left
+  const targetRow = dir === 'down' ? rect.bottom : rect.top
+  if (targetCol >= map.width || targetRow >= map.height) return false
+  const targetPos = tablePos + 1 + map.map[targetRow * map.width + targetCol]
+  const tr = state.tr.setSelection(CellSelection.create(state.doc, cellPos, targetPos))
+  editor.view.dispatch(tr)
+  return editor.chain().focus().mergeCells().run()
+}
 
 // ── FontSize Extension ──
 const FontSize = Extension.create({
@@ -2242,8 +2266,9 @@ if (!isSwitch && editor.isFocused) {
                   <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>editor.chain().focus().addColumnAfter().run())();setOpenPopover(null)}} style={tmBtn}>→ 右に列を追加</button>
                   <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>editor.chain().focus().deleteColumn().run())();setOpenPopover(null)}} style={tmBtnDanger}>✕ 列を削除</button>
                   <div style={{fontSize:10,color:'var(--text-muted)',padding:'4px 8px 2px',fontWeight:700}}>セル</div>
-                  <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>editor.chain().focus().mergeCells().run())();setOpenPopover(null)}} style={tmBtn}>⊞ セルを結合</button>
-                  <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>editor.chain().focus().splitCell().run())();setOpenPopover(null)}} style={tmBtn}>⊟ セルを分割</button>
+                  <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>mergeWithNeighbor(editor,'right'))();setOpenPopover(null)}} style={tmBtn}>⊞ 右のセルと結合</button>
+                  <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>mergeWithNeighbor(editor,'down'))();setOpenPopover(null)}} style={tmBtn}>⊞ 下のセルと結合</button>
+                  <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>editor.chain().focus().splitCell().run())();setOpenPopover(null)}} style={tmBtn}>⊟ セルを分割（結合済みセル用）</button>
                   <div style={{margin:'4px 0 0',borderTop:'1px solid var(--border)'}}/>
                   <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>editor.chain().focus().deleteTable().run())();setOpenPopover(null)}} style={tmBtnDanger}>🗑 テーブルを削除</button>
                 </>)}

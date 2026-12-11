@@ -1,6 +1,13 @@
-export const VERSION = '1.25'
+export const VERSION = '1.26'
 
 export const CHANGELOG = [
+  {
+    version: '1.26',
+    date: '2026-12-11',
+    items: [
+      'テーブルのセル結合を「右のセルと結合」「下のセルと結合」のボタンでできるようになりました',
+    ],
+  },
   {
     version: '1.25',
     date: '2026-12-11',
