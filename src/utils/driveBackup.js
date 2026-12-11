@@ -157,8 +157,8 @@ export async function listQuarantine(settings) {
   return kept
 }
 
-// 隔離保管から管理者自身のアカウントへ復旧カテゴリとして取り込む
-export async function restoreQuarantineToSelf(settings, userId, fileId) {
+// 隔離保管ファイルの中身を取得する（復元先アカウントへの投入はサーバー側RPCが行う）
+export async function fetchQuarantinePayload(settings, fileId) {
   const token = await getValidDriveToken(settings)
   if (!token) throw new Error('Google Driveに接続できません')
   const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
@@ -167,32 +167,5 @@ export async function restoreQuarantineToSelf(settings, userId, fileId) {
   if (!res.ok) throw new Error('隔離保管からの取得に失敗しました')
   const data = await res.json()
   if (!Array.isArray(data.nodes)) throw new Error('ファイルの形式が違います')
-  const { data: existing } = await supabase.from('categories').select('position').eq('user_id', userId)
-  let nextPos = existing?.length ? Math.max(...existing.map(c => c.position || 0)) + 1 : 0
-  const catMap = {}
-  for (const cat of (data.categories || [])) {
-    const { data: inserted, error } = await supabase.from('categories')
-      .insert({ user_id: userId, name: `復旧：${cat.name}`, position: nextPos++ }).select().single()
-    if (error) throw new Error(error.message)
-    catMap[cat.id] = inserted.id
-  }
-  const idMap = {}
-  const remaining = [...data.nodes]
-  let guard = remaining.length + 5
-  while (remaining.length > 0 && guard-- > 0) {
-    const idx = remaining.findIndex(n => !n.parent_id || idMap[n.parent_id])
-    if (idx === -1) break
-    const n = remaining.splice(idx, 1)[0]
-    const { data: inserted, error } = await supabase.from('nodes').insert({
-      user_id: userId,
-      category_id: catMap[n.category_id] || Object.values(catMap)[0] || null,
-      parent_id: n.parent_id ? idMap[n.parent_id] : null,
-      title: n.title || '無題', content: n.content || '',
-      position: n.position || 0, is_expanded: n.is_expanded ?? false,
-      title_style: n.title_style || null, is_public: false,
-    }).select().single()
-    if (error) throw new Error(error.message)
-    idMap[n.id] = inserted.id
-  }
-  return { nodeCount: Object.keys(idMap).length, categoryCount: Object.keys(catMap).length }
+  return data
 }

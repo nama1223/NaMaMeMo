@@ -3,7 +3,7 @@ import { supabase } from '../supabaseClient'
 import { MAX_LOGIN_COUNT, MAX_DB_MB, MAX_STORAGE_MB } from '../hooks/useSettings'
 import { useDialog } from './DialogProvider'
 import { scanDriveOrphans, deleteDriveFile, getDriveTokenWithTimeout } from '../utils/driveOrphans'
-import { saveQuarantineToDrive, listQuarantine, restoreQuarantineToSelf, QUARANTINE_KEEP_DAYS } from '../utils/driveBackup'
+import { saveQuarantineToDrive, listQuarantine, fetchQuarantinePayload, QUARANTINE_KEEP_DAYS } from '../utils/driveBackup'
 
 // 管理者判定：環境変数で管理者メールを設定
 const ADMIN_EMAILS = (import.meta.env.VITE_ADMIN_EMAILS || '').split(',').map(e => e.trim()).filter(Boolean)
@@ -40,6 +40,7 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
   const [deleting, setDeleting] = useState(null)
   const [quarantine, setQuarantine] = useState(null)
   const [quarantineBusy, setQuarantineBusy] = useState(false)
+  const [quarantineTarget, setQuarantineTarget] = useState({})
   const [totalLoginCount, setTotalLoginCount] = useState(0)
   const [pendingApprovals, setPendingApprovals] = useState([])
   const [approvalLoading, setApprovalLoading] = useState(true)
@@ -273,12 +274,18 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
     setQuarantineBusy(false)
   }
   const handleRestoreQuarantine = async (file) => {
-    if (!await confirm(`「${file.name}」を自分のアカウントへ復旧カテゴリとして取り込みますか？`)) return
+    const targetId = quarantineTarget[file.id]
+    if (!targetId) { banner('復元先のユーザーを選んでください'); return }
+    const target = users.find(u => u.id === targetId)
+    if (!await confirm(`「${file.name}」を ${target?.email || '選択したユーザー'} のアカウントへ復元しますか？\n（その人の既存データは消えず、カテゴリが追加されます）`)) return
     setQuarantineBusy(true)
     try {
-      const r = await restoreQuarantineToSelf(settings, currentUserId, file.id)
-      toast(`復旧しました（${r.categoryCount}カテゴリ・${r.nodeCount}件）`)
-    } catch (e) { banner('復旧に失敗しました: ' + e.message) }
+      const payload = await fetchQuarantinePayload(settings, file.id)
+      const { data, error } = await supabase.rpc('admin_restore_user_data', { p_user_id: targetId, p_data: payload })
+      if (error) throw error
+      if (!data) throw new Error('復元できませんでした。SQL実行済みか確認してください')
+      toast(`復元しました（${data.categoryCount}カテゴリ・${data.nodeCount}件）`)
+    } catch (e) { banner('復元に失敗しました: ' + e.message) }
     setQuarantineBusy(false)
   }
   const dbUsagePct = (bytes) => Math.min(100, (bytes / (MAX_DB_MB * 1024 * 1024)) * 100)
@@ -515,14 +522,24 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
             </button>
           </div>
           <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '6px 0 0' }}>
-            ユーザー削除時にDriveへ保管され、{QUARANTINE_KEEP_DAYS}日を過ぎると一覧表示時に自動で消えます。復旧は自分のアカウントへ「復旧：」カテゴリとして取り込みます。
+            ユーザー削除時にDriveへ保管され、{QUARANTINE_KEEP_DAYS}日を過ぎると一覧表示時に自動で消えます。復元は、再登録した本人のアカウントを選んで、その人へ戻す形です。管理者自身へは取り込めません。
           </p>
           {quarantine && (quarantine.length === 0
             ? <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>隔離保管はありません</p>
             : quarantine.map(f => (
               <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
                 <span style={{ flex: 1, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
-                <button style={styles.closeFooterBtn} onClick={() => handleRestoreQuarantine(f)} disabled={quarantineBusy}>復旧</button>
+                <select
+                  value={quarantineTarget[f.id] || ''}
+                  onChange={e => setQuarantineTarget(prev => ({ ...prev, [f.id]: e.target.value }))}
+                  style={{ fontSize: 12, maxWidth: 180 }}
+                >
+                  <option value="">復元先ユーザー</option>
+                  {users.filter(u => u.id !== currentUserId).map(u => (
+                    <option key={u.id} value={u.id}>{u.email || u.id}</option>
+                  ))}
+                </select>
+                <button style={styles.closeFooterBtn} onClick={() => handleRestoreQuarantine(f)} disabled={quarantineBusy}>復元</button>
               </div>
             )))}
         </div>
