@@ -682,37 +682,7 @@ const Details = Node.create({
       const dom = document.createElement('details')
       if (node.attrs.open) dom.setAttribute('open', '')
 
-      // ── 折りたたみ解除（解放）ボタン ──
-      const deleteBtn = document.createElement('button')
-      deleteBtn.innerHTML = '✕'
-      deleteBtn.setAttribute('contenteditable', 'false')
-      deleteBtn.title = '折りたたみ解除'
-      deleteBtn.style.cssText = 'position:absolute; top:2px; right:0px; width:24px; height:24px; display:flex; align-items:center; justify-content:center; background:var(--surface,#f7f7f8); border:1px solid var(--border,#e5e5e7); border-radius:4px; cursor:pointer; font-size:12px; color:var(--text-muted,#888); z-index:10; opacity:0.6; transition:opacity 0.2s; padding:0;'
-      deleteBtn.onmouseover = () => deleteBtn.style.opacity = '1'
-      deleteBtn.onmouseout = () => deleteBtn.style.opacity = '0.6'
-      
-      deleteBtn.addEventListener('mousedown', (e) => { e.preventDefault() })
-      deleteBtn.addEventListener('click', (e) => {
-        e.preventDefault()
-        e.stopPropagation()
-        if (!editor.isEditable) return
-        if (typeof getPos === 'function') {
-          const pos = getPos()
-          const newNodes = []
-          node.content.forEach((child) => {
-            if (child.type.name === 'detailsSummary') {
-              newNodes.push(editor.schema.nodes.paragraph.create(null, child.content))
-            } else {
-              newNodes.push(child)
-            }
-          })
-          editor.view.dispatch(editor.state.tr.replaceWith(pos, pos + node.nodeSize, newNodes))
-        }
-      })
-      deleteBtn.addEventListener('touchstart', (e) => { e.stopPropagation() }, { passive: true })
-
       container.appendChild(dom)
-      container.appendChild(deleteBtn)
 
       const contentDOM = dom
 
