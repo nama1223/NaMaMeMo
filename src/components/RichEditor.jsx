@@ -1139,6 +1139,7 @@ export default forwardRef(function RichEditor(
   const [exportModal, setExportModal] = useState(false)
   const [importing, setImporting] = useState(false)
   const [linkInput, setLinkInput] = useState('')
+  const [tableSizeHover, setTableSizeHover] = useState({ rows: 3, cols: 3 }) // テーブル挿入グリッドの選択中サイズ
   const linkInputRef = useRef(null)
   const allNodesRef = useRef(allNodes)
   const [mentionState, setMentionState] = useState(null)
@@ -2216,9 +2217,21 @@ if (!isSwitch && editor.isFocused) {
           {openPopover==='table' && (
             <TbPopover onClose={()=>setOpenPopover(null)}>
               <div style={{display:'flex',flexDirection:'column',gap:1,minWidth:170}}>
-                {!isInTable ? (
-                  <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>editor.chain().focus().insertTable({rows:3,cols:3,withHeaderRow:true}).run())();setOpenPopover(null)}} style={tmBtn}>📊 テーブル挿入 (3×3)</button>
-                ) : (<>
+                {!isInTable ? (<>
+                  <div style={{fontSize:11,color:'var(--text-muted)',padding:'2px 8px',fontWeight:700}}>📊 {tableSizeHover.rows}行 × {tableSizeHover.cols}列</div>
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(8, 22px)',gap:2,padding:'4px 8px'}} onMouseLeave={()=>setTableSizeHover({rows:3,cols:3})}>
+                    {Array.from({length:64},(_,i)=>{
+                      const r=Math.floor(i/8)+1, c=(i%8)+1
+                      const on=r<=tableSizeHover.rows && c<=tableSizeHover.cols
+                      return <button key={i} aria-label={`${r}行${c}列`}
+                        onMouseDown={e=>e.preventDefault()}
+                        onMouseEnter={()=>setTableSizeHover({rows:r,cols:c})}
+                        onClick={()=>{sl(()=>editor.chain().focus().insertTable({rows:r,cols:c,withHeaderRow:true}).run())();setOpenPopover(null)}}
+                        style={{width:22,height:22,padding:0,borderRadius:3,cursor:'pointer',border:'1px solid var(--border)',background:on?'var(--accent)':'var(--surface)'}} />
+                    })}
+                  </div>
+                  <div style={{fontSize:10,color:'var(--text-muted)',padding:'0 8px 4px'}}>マスを選んで押すと挿入（最大8×8）</div>
+                </>) : (<>
                   <div style={{fontSize:10,color:'var(--text-muted)',padding:'2px 8px',fontWeight:700}}>行</div>
                   <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>editor.chain().focus().addRowBefore().run())();setOpenPopover(null)}} style={tmBtn}>↑ 上に行を追加</button>
                   <button onMouseDown={e=>e.preventDefault()} onClick={()=>{sl(()=>editor.chain().focus().addRowAfter().run())();setOpenPopover(null)}} style={tmBtn}>↓ 下に行を追加</button>

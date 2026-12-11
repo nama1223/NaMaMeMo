@@ -1,6 +1,13 @@
-export const VERSION = '1.24'
+export const VERSION = '1.25'
 
 export const CHANGELOG = [
+  {
+    version: '1.25',
+    date: '2026-12-11',
+    items: [
+      'テーブル挿入で、行数と列数をマス目から選べるようになりました（最大8×8）',
+    ],
+  },
   {
     version: '1.24',
     date: '2026-12-11',
