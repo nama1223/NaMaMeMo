@@ -44,7 +44,7 @@ const SAMPLE_DATA = {
     {
       key: 'welcome', categoryKey: 'intro', parentKey: null,
       title: 'ようこそ、お試し部屋へ',
-      content: `<h1>ようこそ、お試し部屋へ</h1><p>ここはログインなしで自由に編集できる共有の部屋です。NaMaMeMoというメモアプリの体験用に用意しました。</p><h2>この部屋のルール</h2><ul><li><p>誰かが書いたメモに、別の誰かが書き足すこともできます。遠慮はいりません。</p></li><li><p>ただし<strong>毎週月曜の深夜3時に初期状態へリセットされます</strong>。大事なものは置いていかないでください。お子さんとか恋人とか。</p></li><li><p><span style="color: #e53e3e"><strong>個人情報（本名・住所・連絡先など）は書かないでください。</strong></span>みんなに見えます。</p></li><li><p>荒らされてしまった時は、管理者がその場で初期状態に戻すこともあります。</p></li></ul><h2>見て回り方</h2><p>サンプルはカテゴリ4つに分かれています。<strong>カテゴリの切り替えは、ツリー上部の「カテゴリ」ドロップダウンから</strong>どうぞ（スマホでは耳ボタンの▶でツリーを開くと上部にあります）。</p><ol><li><p><strong>はじめに</strong>（今ここ）― この案内と、まず触ってみる3つ</p></li><li><p><strong>触って分かるサンプル</strong> ― 装飾・コード・表・動画埋め込みなど機能の見本12件</p></li><li><p><strong>みんなの落書き帳</strong> ― 自由帳・しりとりなど、書き足す場所</p></li><li><p><strong>実用サンプル</strong> ― 買い物リストなど、本登録後の使い方の例</p></li></ol><p>まずはドロップダウンで「触って分かるサンプル」へ切り替えてみてください。</p><p>気に入ったら、ログイン画面からGoogleアカウントで登録できます。登録は承認制で、管理者が確認してから使えるようになります。</p>`,
+      content: `<h1>ようこそ、お試し部屋へ</h1><p>ここはログインなしで自由に編集できる共有の部屋です。NaMaMeMoというメモアプリの体験用に用意しました。</p><h2>この部屋のルール</h2><ul><li><p>誰かが書いたメモに、別の誰かが書き足すこともできます。遠慮はいりません。</p></li><li><p>ただし<strong>毎週月曜の深夜3時に初期状態へリセットされます</strong>。大事なものは置いていかないでください。お子さんとか恋人とか。</p></li><li><p><span style="color: #e53e3e"><strong>個人情報（本名・住所・連絡先など）は書かないでください。</strong></span>みんなに見えます。</p></li><li><p>荒らされてしまった時は、管理者がその場で初期状態に戻すこともあります。</p></li></ul><h2>見て回り方</h2><p>サンプルはカテゴリ4つに分かれています。<strong>カテゴリの切り替えは、ツリー上部の「カテゴリ」ドロップダウンから</strong>どうぞ（スマホでは耳ボタンの▶でツリーを開くと上部にあります）。</p><ol><li><p><strong>はじめに</strong>（今ここ）― この案内と、まず触ってみる3つ</p></li><li><p><strong>触って分かるサンプル</strong> ― 装飾・コード・表・動画埋め込みなど機能の見本11件</p></li><li><p><strong>みんなの落書き帳</strong> ― 自由帳・しりとりなど、書き足す場所</p></li><li><p><strong>実用サンプル</strong> ― 買い物リストなど、本登録後の使い方の例</p></li></ol><p>まずはドロップダウンで「触って分かるサンプル」へ切り替えてみてください。</p><p>気に入ったら、ログイン画面からGoogleアカウントで登録できます。登録は承認制で、管理者が確認してから使えるようになります。</p>`,
     },
     {
       key: 'try3', categoryKey: 'intro', parentKey: null,
@@ -56,7 +56,7 @@ const SAMPLE_DATA = {
     {
       key: 'tree', categoryKey: 'samples', parentKey: null,
       title: 'ツリーの入れ子',
-      content: `<p>メモは親子にできます。左のツリーで「親メモ」の下に「子メモ」「孫メモ」がぶら下がっているのが見えますか。</p><p>ツリーの▶を押すと開閉します。折りたたんで眺めるのも、開いて全部見るのも自由です。階層の深さに制限はありませんが、深すぎると自分でも迷子になります。</p><p>メモはドラッグで移動できます。別のメモの下へ落とせば子になり、同じ階層で上下に動かせば順番が変わります。</p><p>下のボタンは「子孫まとめ」。このメモの下にあるメモ全部を、1つの読み物としてまとめて開けます。</p><div data-children-summary-block="" data-label="📋 子孫まとめ（ツリーの入れ子）"></div>`,
+      content: `<p>メモは親子にできます。左のツリーで「親メモ」の下に「子メモ」「孫メモ」がぶら下がっているのが見えますか。</p><p>ツリーの▶を押すと開閉します。折りたたんで眺めるのも、開いて全部見るのも自由です。階層の深さに制限はありませんが、深すぎると自分でも迷子になります。</p><p>メモはドラッグで移動できます。別のメモの下へ落とせば子になり、同じ階層で上下に動かせば順番が変わります。</p><h2>子孫まとめ</h2><p>下のボタンは「子孫まとめ」。このメモの下にある親メモ・子メモ・孫メモ全部を、1つの読み物としてまとめて開けます。ツリーを行き来せずに通読したい時に便利です。押してみてください。</p><div data-children-summary-block="" data-label="📋 子孫まとめ（ツリーの入れ子）"></div>`,
     },
     {
       key: 'tree-parent', categoryKey: 'samples', parentKey: 'tree',
@@ -119,26 +119,6 @@ console.log(greet("お試し部屋"));</code></pre><p>等幅フォントで表�
       content: `<p>見出しのあるメモには、目次を置けます。見出しを書き換えると目次もその場で追随します。</p><div data-toc-block=""></div><h1>第一章 はじまり</h1><p>章の本文です。</p><h2>第一章の一節</h2><p>節の本文です。</p><h1>第二章 おわり</h1><p>最後の本文です。目次の項目を押すと、その見出しへ飛びます。</p>`,
     },
     {
-      key: 'children-summary', categoryKey: 'samples', parentKey: null,
-      title: '子孫まとめ',
-      content: `<p>このメモの下には子メモと孫メモがあります。下のボタンを押すと、全部を1つの読み物としてまとめて開けます。</p><p>ツリーを行き来せずに通読したい時に便利です。</p><div data-children-summary-block="" data-label="📋 子孫まとめ（子孫まとめ）"></div>`,
-    },
-    {
-      key: 'summary-child1', categoryKey: 'samples', parentKey: 'children-summary',
-      title: 'まとめ対象の子メモ1',
-      content: `<p>子メモ1の本文です。子孫まとめを開くと、ここも一緒に表示されます。</p>`,
-    },
-    {
-      key: 'summary-grandchild', categoryKey: 'samples', parentKey: 'summary-child1',
-      title: 'まとめ対象の孫メモ',
-      content: `<p>孫メモの本文です。深い階層までまとめて読めます。</p>`,
-    },
-    {
-      key: 'summary-child2', categoryKey: 'samples', parentKey: 'children-summary',
-      title: 'まとめ対象の子メモ2',
-      content: `<p>子メモ2の本文です。</p>`,
-    },
-    {
       key: 'links', categoryKey: 'samples', parentKey: null,
       title: 'リンク集の例',
       content: `<p>よく見るサイトを1つのメモにまとめる例です。リンクはツールバーのリンクボタンか、URLを貼るだけで作れます。</p><ul><li><p><a target="_blank" rel="noopener noreferrer nofollow" href="https://nama1223.com/">作者のアプリ置き場</a> ― このメモアプリの作者のサイト</p></li><li><p><a target="_blank" rel="noopener noreferrer nofollow" href="https://ja.wikipedia.org/">Wikipedia</a> ― 調べもの用</p></li><li><p><a target="_blank" rel="noopener noreferrer nofollow" href="https://www.youtube.com/">YouTube</a> ― 動画用（埋め込みは別のサンプル参照）</p></li></ul><h2>リンク集の作り方のコツ</h2><ul><li><p>カテゴリごとに子メモへ分ける（仕事用・趣味用・買い物用など）</p></li><li><p>リンクの横に「なぜ保存したか」を一言添える。後で見た時に思い出せます</p></li><li><p>X（旧Twitter）の投稿へのリンクを貼ると、本文の下に投稿のプレビューも出ます</p></li></ul><p>試しに好きなサイトのURLを下に貼ってみてください。</p><p></p>`,
@@ -146,7 +126,7 @@ console.log(greet("お試し部屋"));</code></pre><p>等幅フォントで表�
     {
       key: 'image', categoryKey: 'samples', parentKey: null,
       title: '画像添付の例',
-      content: `<p>画像や音声、動画、PDFをメモに添付できます。ツールバーの添付ボタンから選ぶか、ファイルをドラッグ＆ドロップしてください。スマホでは写真を選ぶだけです。</p><ul><li><p>画像はサムネイル表示され、押すと拡大します。アニメーションWebPやGIFも動きます</p></li><li><p>音声・動画はその場で再生できます</p></li><li><p>添付ファイルは自分のGoogle Driveに保存されます（この体験部屋では専用スペースに保存されます）</p></li></ul><p>（ここには本来サンプル画像が入る予定です。チュートリアルのキャラクターを置く計画ですが、リセット時の掃除と絡むため、まずは文字だけの案内になっています）</p><p>この部屋の添付はみんなで合計100MBまでです。大きなファイルは控えめにどうぞ。試しに何か1枚貼ってみてください。</p>`,
+      content: `<p>画像や音声、動画、PDFをメモに添付できます。下のキャラクターは、このアプリのチュートリアルで案内役をしている子です。画像を貼るとこんなふうに表示され、押すと拡大します。</p><p><img src="https://nama1223.github.io/NamaPick/tutorial/img/N_thumbs_up.webp" alt="チュートリアルキャラクター" width="256"></p><h2>添付のやり方</h2><ul><li><p>ツールバーの添付ボタンからファイルを選ぶ</p></li><li><p>ファイルをメモへドラッグ＆ドロップする</p></li><li><p>スマホでは写真を選ぶだけ</p></li></ul><h2>添付できるもの</h2><ul><li><p>画像（アニメーションWebPやGIFも動きます。透過もそのまま）</p></li><li><p>音声・動画（その場で再生できます）</p></li><li><p>PDFなどのファイル</p></li></ul><p>添付ファイルは自分のGoogle Driveに保存されます。この体験部屋では専用スペースに保存され、みんなで合計100MBまでです。試しに何か1枚貼ってみてください。</p>`,
     },
     {
       key: 'public', categoryKey: 'samples', parentKey: null,
