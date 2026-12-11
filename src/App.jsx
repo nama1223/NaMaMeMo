@@ -219,42 +219,52 @@ export default function App() {
 
   const checkApproval = useCallback(async () => {
     if (!session?.user) return
-    setApprovalStatus('checking')
+    // 一度承認された端末では、確認中や通信失敗でアプリを塞がない（オフライン起動のため）
+    const cacheKey = `namamemo-approved-${session.user.id}`
+    const cachedApproved = (() => { try { return localStorage.getItem(cacheKey) === '1' } catch { return false } })()
+    if (cachedApproved) setApprovalStatus('approved')
+    else setApprovalStatus('checking')
+    const markApproved = () => {
+      try { localStorage.setItem(cacheKey, '1') } catch {}
+      setApprovalStatus('approved')
+    }
     const nickname = session.user.user_metadata?.nickname || settings.nickname || ''
     try {
       let { data: status, error } = await supabase.rpc('get_my_approval')
       const missingRpc = (e) => e && (e.code === 'PGRST202' || e.code === '42883' || /function/i.test(e.message || ''))
       if (error && missingRpc(error)) {
         // SQL未実行の旧環境では承認機能自体が存在しないため、既存どおり利用を許可する。
-        setApprovalStatus('approved')
+        markApproved()
         return
       }
       if (error) throw error
       if (status == null) {
         if (userIsAdmin) {
           // 管理者は承認行がなくても利用できるため、本人を承認待ち一覧に作らない。
-          setApprovalStatus('approved')
+          markApproved()
           return
         }
         const requested = await supabase.rpc('request_approval', { p_nickname: nickname })
         if (requested.error && missingRpc(requested.error)) {
           // 旧環境との互換性のため、未導入の承認RPCは利用許可として扱う。
-          setApprovalStatus('approved')
+          markApproved()
           return
         }
         if (requested.error) throw requested.error
         status = requested.data
       }
-      if (userIsAdmin) {
-        setApprovalStatus('approved')
-      } else if (['approved', 'pending', 'rejected'].includes(status)) {
+      if (userIsAdmin || status === 'approved') {
+        markApproved()
+      } else if (['pending', 'rejected'].includes(status)) {
+        try { localStorage.removeItem(cacheKey) } catch {}
         setApprovalStatus(status)
       } else {
         throw new Error('承認状態を確認できませんでした')
       }
     } catch (e) {
       console.error('[Approval] 状態確認に失敗:', e)
-      setApprovalStatus('error')
+      // 承認済みキャッシュがあればオフラインでもそのまま使える
+      if (!cachedApproved) setApprovalStatus('error')
     }
   }, [session?.user?.id, session?.user?.user_metadata?.nickname, settings.nickname, userIsAdmin])
 
