@@ -94,6 +94,7 @@ export default function App() {
   const [changelogOpen, setChangelogOpen] = useState(false)
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [manualOpen, setManualOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [adminOpen, setAdminOpen] = useState(false)
   const [reminderModal, setReminderModal] = useState(null)
@@ -1366,9 +1367,20 @@ export default function App() {
       {accountOpen && <AccountModal user={session.user} settings={settings} onUpdate={updateSettings} isSandbox={sandboxUser} onClose={() => setAccountOpen(false)} />}
       {helpOpen && <div style={helpStyles.overlay} onClick={e => { if (e.target === e.currentTarget) setHelpOpen(false) }}><div style={helpStyles.modal}>
         <div style={helpStyles.header}><strong>ヘルプ</strong><button onClick={() => setHelpOpen(false)} style={helpStyles.close}>✕</button></div>
-        <div style={helpStyles.body}>{MANUAL_URL ? <a href={MANUAL_URL} target="_blank" rel="noreferrer" style={helpStyles.link}>マニュアル（新しいタブで開きます）</a> : <p style={helpStyles.text}>マニュアルは準備中です。まずは体験部屋のサンプルをどうぞ</p>}
+        <div style={helpStyles.body}>{MANUAL_URL ? <button onClick={() => { setHelpOpen(false); setManualOpen(true) }} style={helpStyles.linkButton}>マニュアル</button> : <p style={helpStyles.text}>マニュアルは準備中です。まずは体験部屋のサンプルをどうぞ</p>}
           <button onClick={() => { setHelpOpen(false); setPrivacyOpen(true) }} style={helpStyles.linkButton}>プライバシーポリシー</button></div>
       </div></div>}
+      {manualOpen && MANUAL_URL && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 14px', borderBottom: '1px solid var(--border)', background: 'var(--surface)' }}>
+            <strong style={{ fontSize: 14 }}>マニュアル</strong>
+            <button onClick={() => setManualOpen(false)} style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: 'var(--text-muted)', padding: '2px 8px' }} aria-label="マニュアルを閉じる">✕</button>
+          </div>
+          <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+            <PublicViewer rootId={new URL(MANUAL_URL).searchParams.get('p')} />
+          </div>
+        </div>
+      )}
       {adminOpen && <AdminModal onClose={() => { setAdminOpen(false); refreshAdminPendingCount() }} currentUserId={session.user.id} onRunDiagnostics={runDriveDiagnostics} settings={settings} />}
       {commentAdminNodeId && (() => {
         const n = nodes.find(x => x.id === commentAdminNodeId)
