@@ -1,4 +1,5 @@
 import { useEditor, EditorContent, Extension, Node, ReactRenderer } from '@tiptap/react'
+import { canvasToThumbBlob, thumbExtFromType } from '../utils/imageThumb'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { TableMap, CellSelection } from '@tiptap/pm/tables'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
@@ -853,7 +854,8 @@ function compressImage(src, quality = 0.7, maxWidth = 1280) {
         const px = ctx.getImageData(0, 0, w, h).data
         for (let i = 3; i < px.length; i += 4) { if (px[i] < 255) { hasAlpha = true; break } }
       } catch { /* 読めない場合は従来どおり JPEG */ }
-      resolve({ dataUrl: canvas.toDataURL(hasAlpha ? 'image/webp' : 'image/jpeg', quality) })
+      canvasToThumbBlob(canvas, { hasAlpha })
+        .then(blob => resolve(blob ? { blob } : null))
     }
     img.onerror = () => resolve(null)
     img.src = src
@@ -982,7 +984,7 @@ function extractVideoThumbnail(file, timeSeconds = 1) {
       canvas.height = Math.round(video.videoHeight * ratio)
       canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
       URL.revokeObjectURL(url)
-      resolve(canvas.toDataURL('image/jpeg', 0.7))
+      canvasToThumbBlob(canvas).then(resolve)
     }
     video.onerror = () => { URL.revokeObjectURL(url); reject(new Error('動画読み込み失敗')) }
   })
@@ -1498,11 +1500,9 @@ if (!isSwitch && editor.isFocused) {
       })
       let thumbSrc = null
       try {
-        const dataUrl = await extractVideoThumbnail(file)
-        const res = await fetch(dataUrl)
-        const blob = await res.blob()
-        const path = `${userId}/thumb_video_${Date.now()}.jpg`
-        const { error } = await supabase.storage.from('images').upload(path, blob, { contentType: 'image/jpeg' })
+        const blob = await extractVideoThumbnail(file)
+        const path = `${userId}/thumb_video_${Date.now()}.${thumbExtFromType(blob.type)}`
+        const { error } = await supabase.storage.from('images').upload(path, blob, { contentType: blob.type })
         if (!error) {
           const { data } = supabase.storage.from('images').getPublicUrl(path)
           thumbSrc = data.publicUrl
@@ -1559,12 +1559,11 @@ if (!isSwitch && editor.isFocused) {
             return
           }
           driveId = await uploadToGoogleDrive(file, token);
-          const compressed = await compressImage(URL.createObjectURL(file), 0.6, 300);
-          
+          const compressed = await compressImage(URL.createObjectURL(file), 0.82, 300);
+
           if (compressed) {
-            const res = await fetch(compressed.dataUrl);
-            const blob = await res.blob();
-            const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+            const blob = compressed.blob;
+            const ext = thumbExtFromType(blob.type);
             const path = `${userId}/thumb_${Date.now()}.${ext}`;
             const { error } = await supabase.storage.from('images').upload(path, blob, { contentType: blob.type });
             if (error) throw error;
@@ -2466,9 +2465,11 @@ if (!isSwitch && editor.isFocused) {
           onCopyNode={(data) => { setContextMenu(null); setTimeout(() => doExecCopy(data), 150) }}
           onStartCompress={(src) => {
             setContextMenu(null)
-            compressImage(src, 0.7).then(result => {
+            compressImage(src, 0.82).then(result => {
               if (!result) return
-              fetch(src).then(r=>r.blob()).then(blob => setCompressDialog({ originalSrc:src, compressedDataUrl:result.dataUrl, originalSize:blob.size, compressedSize:Math.round(result.dataUrl.length*0.75) })).catch(() => setCompressDialog({ originalSrc:src, compressedDataUrl:result.dataUrl, originalSize:null, compressedSize:Math.round(result.dataUrl.length*0.75) }))
+              result = { ...result, dataUrl: URL.createObjectURL(result.blob) }
+              if (!result) return
+              fetch(src).then(r=>r.blob()).then(blob => setCompressDialog({ originalSrc:src, compressedDataUrl:result.dataUrl, originalSize:blob.size, compressedSize:result.blob.size })).catch(() => setCompressDialog({ originalSrc:src, compressedDataUrl:result.dataUrl, originalSize:null, compressedSize:result.blob.size }))
             })
           }}
         />
@@ -2546,8 +2547,8 @@ function CompressDialog({ dialog, editor, editorAreaRef, userId, onClose }) {
     try {
       const res = await fetch(dialog.compressedDataUrl)
       const blob = await res.blob()
-      const path = `${userId}/${Date.now()}_compressed.jpg`
-      const { error } = await supabase.storage.from('images').upload(path, blob, { contentType:'image/jpeg' })
+      const path = `${userId}/${Date.now()}_compressed.${thumbExtFromType(blob.type)}`
+      const { error } = await supabase.storage.from('images').upload(path, blob, { contentType: blob.type })
       if (error) throw error
       const { data } = supabase.storage.from('images').getPublicUrl(path)
       const newSrc = data.publicUrl

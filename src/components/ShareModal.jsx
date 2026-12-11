@@ -5,6 +5,7 @@ import { useState, useCallback } from 'react'
 import { supabase } from '../supabaseClient'
 import { getValidDriveToken } from '../utils/driveToken'
 import { getOrCreateAppFolder } from '../utils/driveFolder'
+import { canvasToThumbBlob, thumbExtFromType } from '../utils/imageThumb'
 
 
 function extractVideoThumb(blob) {
@@ -21,7 +22,7 @@ function extractVideoThumb(blob) {
       canvas.height = Math.round((video.videoHeight||180) * ratio)
       canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
       URL.revokeObjectURL(url)
-      canvas.toBlob(b => resolve(b), 'image/jpeg', 0.7)
+      canvasToThumbBlob(canvas).then(resolve)
     }
     video.onerror = () => { URL.revokeObjectURL(url); resolve(null) }
   })
@@ -69,7 +70,7 @@ function compressBlob(blob, maxWidth=1280, quality=0.75) {
       const canvas = document.createElement('canvas')
       canvas.width = Math.round(img.width*ratio); canvas.height = Math.round(img.height*ratio)
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
-      canvas.toBlob(resolve, 'image/jpeg', quality)
+      canvasToThumbBlob(canvas, { webpQuality: 0.8, jpegQuality: 0.78 }).then(resolve)
     }
     img.onerror = () => { URL.revokeObjectURL(url); resolve(blob) }
     img.src = url
@@ -118,8 +119,8 @@ export default function ShareModal({ data, nodes, userId, settings, onClose, onI
         if (f.type?.startsWith('image/')) {
           setProgressMsg(`${pre}🖼 画像を圧縮中…`)
           const thumb = await compressBlob(f.blob)
-          const path = `${userId}/share_${Date.now()}_${i}.jpg`
-          const {error} = await supabase.storage.from('images').upload(path, thumb, {contentType:'image/jpeg'})
+          const path = `${userId}/share_${Date.now()}_${i}.${thumbExtFromType(thumb.type)}`
+          const {error} = await supabase.storage.from('images').upload(path, thumb, {contentType: thumb.type})
           let thumbUrl = null
           if (!error) { const {data:d} = supabase.storage.from('images').getPublicUrl(path); thumbUrl = d.publicUrl }
           if (token) {
@@ -142,8 +143,8 @@ export default function ShareModal({ data, nodes, userId, settings, onClose, onI
           try {
             const thumbBlob = await extractVideoThumb(f.blob)
             if (thumbBlob && userId) {
-              const tpath = `${userId}/share_vthumb_${Date.now()}_${i}.jpg`
-              const {error:te} = await supabase.storage.from('images').upload(tpath, thumbBlob, {contentType:'image/jpeg'})
+              const tpath = `${userId}/share_vthumb_${Date.now()}_${i}.${thumbExtFromType(thumbBlob.type)}`
+              const {error:te} = await supabase.storage.from('images').upload(tpath, thumbBlob, {contentType: thumbBlob.type})
               if (!te) { const {data:td} = supabase.storage.from('images').getPublicUrl(tpath); thumbUrl = td.publicUrl }
             }
           } catch(e) { console.warn('動画サムネイル失敗:', e) }
