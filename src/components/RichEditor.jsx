@@ -1120,7 +1120,7 @@ const FONT_FAMILIES = [
 // RichEditor 本体
 // ─────────────────────────────────────────────────
 export default forwardRef(function RichEditor(
-  { node, onUpdateContent, onTogglePublic, onCopyPublicUrl, onUpdateCommentSettings, onOpenCommentAdmin, userId, isSandbox = false, toolbarCollapsed, onTextFileDrop, settings, readOnly, onOpenReminder, onNavigateAttachment, allNodes, onImportFile, searchQuery = '' }, ref
+  { node, onUpdateContent, onTogglePublic, onCopyPublicUrl, onUpdateCommentSettings, onOpenCommentAdmin, userId, isSandbox = false, toolbarCollapsed, onTextFileDrop, settings, readOnly, fitContent = false, onOpenReminder, onNavigateAttachment, allNodes, onImportFile, searchQuery = '' }, ref
 ) {
   const { toast, banner } = useDialog()
   const defaultFontSize = settings?.defaultFontSize || 15
@@ -2408,7 +2408,7 @@ if (!isSwitch && editor.isFocused) {
   if (groupBuffer.length > 0) { if (toolbarElements.length > 0) toolbarElements.push(<Divider key="dlast" />); toolbarElements.push(<ToolGroup key="glast">{groupBuffer}</ToolGroup>) }
 
   return (
-    <div ref={wrapperRef} style={{ ...styles.wrapper, outline:isDragOver?'3px solid var(--accent)':'none', outlineOffset:-3, cursor:moveMode?'crosshair':undefined }}
+    <div ref={wrapperRef} style={{ ...styles.wrapper, ...(fitContent ? { height: 'auto' } : {}), outline:isDragOver?'3px solid var(--accent)':'none', outlineOffset:-3, cursor:moveMode?'crosshair':undefined }}
       onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop} onClick={onEditorAreaClick}
     >
       <style>{`
@@ -2468,11 +2468,11 @@ if (!isSwitch && editor.isFocused) {
       )}
       {isTrash && <div style={styles.trashReadonlyBar}>🗑 このノードはごみ箱内のため読み取り専用です</div>}
       
-      <div ref={editorAreaRef} style={{ ...styles.editorArea, ...(isReadOnly && !readOnly ? styles.editorAreaTrash : {}) }}
+      <div ref={editorAreaRef} style={{ ...styles.editorArea, ...(fitContent ? { flex: 'none', overflowY: 'visible' } : {}), ...(isReadOnly && !readOnly ? styles.editorAreaTrash : {}) }}
         onTouchStart={moveMode ? handleEditorTouchStart : undefined}
         onTouchEnd={moveMode ? handleEditorTouchEnd : undefined}
       >
-        <EditorContent editor={editor} style={{ minHeight:'100%' }} />
+        <EditorContent editor={editor} style={{ minHeight: fitContent ? 0 : '100%' }} />
       </div>
       <LinkPreviews html={node?.content} enabled={settings?.xPreview !== false} memoId={node?.id} />
       <ImageModal settings={settings} />

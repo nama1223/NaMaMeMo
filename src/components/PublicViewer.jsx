@@ -376,7 +376,8 @@ export default function PublicViewer({ rootId }) {
               onUpdateContent={() => {}} 
               toolbarCollapsed={true} 
               settings={{ defaultFontSize: 15, lineHeight: 1.6, enabledToolbarItems: [] }} 
-              readOnly={true} 
+              readOnly={true}
+              fitContent={true}
             />
           ) : null}
           {commentInfo && activeNode ? (
