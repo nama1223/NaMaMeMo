@@ -3,6 +3,7 @@ import { ALL_TOOLBAR_ITEMS, THEMES, THEME_ROWS } from '../hooks/useSettings'
 import { supabase } from '../supabaseClient'
 import { useDialog } from './DialogProvider'
 import DeleteAccountModal from './DeleteAccountModal'
+import { saveBackupToDrive, listDriveBackups, restoreBackupFromDrive } from '../utils/driveBackup'
 
 const POSITION_OPTIONS = [
   { value: 'left', label: '左', icon: '▐' },
@@ -27,6 +28,10 @@ export default function SettingsModal({
   const [selectedBackup, setSelectedBackup] = useState(null)
   const [showDeleteAccount, setShowDeleteAccount] = useState(false)
   const [xResetMsg, setXResetMsg] = useState('')
+  const [driveBackups, setDriveBackups] = useState(null)
+  const [driveBusy, setDriveBusy] = useState(false)
+  const [driveMsg, setDriveMsg] = useState('')
+  const [selectedDriveBackup, setSelectedDriveBackup] = useState(null)
 
   // 起動時にSupabaseから最新のニックネームを取得してlocalSettingsに反映
   useEffect(() => {
@@ -42,6 +47,32 @@ export default function SettingsModal({
   // ★ 複数項目を同時に更新するための関数を追加
   const updateMultipleSettings = (updates) => setLocalSettings(prev => ({ ...prev, ...updates }))
 
+  const handleDriveSave = async () => {
+    setDriveBusy(true); setDriveMsg('')
+    try {
+      const r = await saveBackupToDrive(settings, userId)
+      setDriveMsg(`✅ Driveに保存しました（${r.categoryCount}カテゴリ・${r.nodeCount}件）`)
+      setDriveBackups(await listDriveBackups(settings).catch(() => driveBackups))
+    } catch (e) { setDriveMsg('⚠️ ' + e.message) }
+    setDriveBusy(false)
+  }
+  const handleDriveList = async () => {
+    setDriveBusy(true); setDriveMsg('')
+    try { setDriveBackups(await listDriveBackups(settings)) }
+    catch (e) { setDriveMsg('⚠️ ' + e.message) }
+    setDriveBusy(false)
+  }
+  const handleDriveRestore = async () => {
+    if (!selectedDriveBackup) return
+    if (!await confirm('Driveのバックアップで現在の全データを置き換えます。\n今のメモは全て消えます。よろしいですか？')) return
+    if (!await confirm('本当に置き換えますか？この操作は取り消せません。')) return
+    setDriveBusy(true); setDriveMsg('')
+    try {
+      const r = await restoreBackupFromDrive(settings, userId, selectedDriveBackup.id)
+      setDriveMsg(`✅ 復元しました（${r.categoryCount}カテゴリ・${r.nodeCount}件）。再読み込みします`)
+      setTimeout(() => window.location.reload(), 1200)
+    } catch (e) { setDriveMsg('⚠️ ' + e.message); setDriveBusy(false) }
+  }
   const handleSave = () => {
     onUpdate(localSettings)
     onPreviewTheme(null)
@@ -336,6 +367,37 @@ export default function SettingsModal({
                 {selectedBackup && (
                   <button style={styles.restoreBtn} onClick={handleRestore} disabled={restoring}>
                     {restoring ? '復元中…' : '↩ このバックアップを復元'}
+                  </button>
+                )}
+              </Section>
+              <Section title="Google Driveバックアップ">
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 10px', lineHeight: 1.6 }}>
+                  全カテゴリ・全メモを、あなたのGoogle Driveにも保存します。上の自動バックアップとは置き場所が別です。
+                </p>
+                <button style={styles.backupNowBtn} onClick={handleDriveSave} disabled={driveBusy || isSandbox}>
+                  {driveBusy ? '処理中…' : 'Google Driveへ保存'}
+                </button>
+                <button style={{ ...styles.backupNowBtn, marginTop: 8 }} onClick={handleDriveList} disabled={driveBusy || isSandbox}>
+                  Driveのバックアップ一覧を見る
+                </button>
+                {driveMsg && <p style={{ fontSize: 12, margin: '10px 0 0', lineHeight: 1.6 }}>{driveMsg}</p>}
+                {driveBackups && (driveBackups.length === 0
+                  ? <p style={styles.emptyMsg}>Driveにバックアップがありません</p>
+                  : (
+                    <div style={{ ...styles.backupList, marginTop: 10 }}>
+                      {driveBackups.map(f => (
+                        <button key={f.id} onClick={() => setSelectedDriveBackup(f)} style={{
+                          ...styles.backupItem,
+                          background: selectedDriveBackup?.id === f.id ? 'var(--accent-bg)' : 'var(--surface)',
+                          border: `1px solid ${selectedDriveBackup?.id === f.id ? 'var(--accent)' : 'var(--border)'}`,
+                          color: selectedDriveBackup?.id === f.id ? 'var(--accent)' : 'var(--text)',
+                        }}>{f.name}</button>
+                      ))}
+                    </div>
+                  ))}
+                {selectedDriveBackup && (
+                  <button style={styles.restoreBtn} onClick={handleDriveRestore} disabled={driveBusy}>
+                    {driveBusy ? '処理中…' : '↩ Driveのこのバックアップで全データを置き換える'}
                   </button>
                 )}
               </Section>
