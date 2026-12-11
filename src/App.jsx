@@ -140,30 +140,6 @@ export default function App() {
   const [approvalStatus, setApprovalStatus] = useState('checking')
   const [adminPendingCount, setAdminPendingCount] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
-  const [crossSearchNodes, setCrossSearchNodes] = useState(null)
-  // カテゴリ横断検索: 検索中は全カテゴリのノードを取得して絞り込む
-  useEffect(() => {
-    if (!searchQuery || !session?.user?.id) { setCrossSearchNodes(null); return }
-    const timer = setTimeout(async () => {
-      const { data } = await supabase.from('nodes')
-        .select('id, title, content, category_id, parent_id, position, is_expanded, title_style')
-        .eq('user_id', session.user.id)
-      if (!data) return
-      const q = searchQuery.toLowerCase()
-      setCrossSearchNodes(data.filter(n => {
-        if ((n.content || '').includes('__TRASH_NODE__')) return false
-        const titleMatch = (n.title || '').toLowerCase().includes(q)
-        const plain = (n.content || '').replace(/<[^>]*>?/gm, '')
-        return titleMatch || plain.toLowerCase().includes(q)
-      }))
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [searchQuery, session?.user?.id])
-  const handleSelectCrossNode = useCallback((node) => {
-    if (node.category_id && node.category_id !== activeCategoryId) setActiveCategoryId(node.category_id)
-    setSelectedId(node.id); saveLastSelectedId(node.id)
-    setSearchQuery('')
-  }, [activeCategoryId, saveLastSelectedId])
   const driveCallbackQueue = useRef([])
 
   const { settings, updateSettings } = useSettings()
@@ -203,6 +179,30 @@ export default function App() {
     syncOfflineChanges,
     markSelfWrite,
   } = useNodes(session?.user?.id, activeCategoryId, settings)
+  const [crossSearchNodes, setCrossSearchNodes] = useState(null)
+  // カテゴリ横断検索: 検索中は全カテゴリのノードを取得して絞り込む
+  useEffect(() => {
+    if (!searchQuery || !session?.user?.id) { setCrossSearchNodes(null); return }
+    const timer = setTimeout(async () => {
+      const { data } = await supabase.from('nodes')
+        .select('id, title, content, category_id, parent_id, position, is_expanded, title_style')
+        .eq('user_id', session.user.id)
+      if (!data) return
+      const q = searchQuery.toLowerCase()
+      setCrossSearchNodes(data.filter(n => {
+        if ((n.content || '').includes('__TRASH_NODE__')) return false
+        const titleMatch = (n.title || '').toLowerCase().includes(q)
+        const plain = (n.content || '').replace(/<[^>]*>?/gm, '')
+        return titleMatch || plain.toLowerCase().includes(q)
+      }))
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [searchQuery, session?.user?.id])
+  const handleSelectCrossNode = useCallback((node) => {
+    if (node.category_id && node.category_id !== activeCategoryId) setActiveCategoryId(node.category_id)
+    setSelectedId(node.id); saveLastSelectedId(node.id)
+    setSearchQuery('')
+  }, [activeCategoryId, saveLastSelectedId])
 
   const { runBackup, fetchBackupList, fetchBackupAt } = useBackup(
     session?.user?.id, nodes, settings
