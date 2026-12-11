@@ -9,6 +9,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   import('workbox-window').then(({ Workbox }) => {
     const wb = new Workbox(import.meta.env.BASE_URL + 'sw.js', {
       scope: import.meta.env.BASE_URL,
+      // sw.js自体をHTTPキャッシュから読まない（更新検知の遅れを防ぐ）
+      updateViaCache: 'none',
     })
     // usePWA.js が参照できるようにグローバルに保存
     window.__wb = wb

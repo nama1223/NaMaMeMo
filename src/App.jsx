@@ -120,10 +120,14 @@ export default function App() {
     try {
       const reg = window.__swRegistration || await navigator.serviceWorker?.getRegistration().catch(() => null)
       if (reg) {
+        showToast('更新を確認しています…')
         await reg.update().catch(() => {})
-        // installing 中なら完了を少し待つ
-        if (reg.installing) await new Promise(r => setTimeout(r, 1200))
+        // installing 中なら完了まで待つ（最大6秒）
+        for (let i = 0; i < 24 && reg.installing; i++) {
+          await new Promise(r => setTimeout(r, 250))
+        }
         if (reg.waiting) { await applySwUpdate(); return }
+        showToast('最新版です。再読み込みします')
       }
     } catch {}
     window.location.reload()
