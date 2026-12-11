@@ -944,7 +944,7 @@ export default function App() {
           // 選択中ノードがあれば、子として取り込むか確認する（マニュアル更新用）
           const selectedNode = nodes.find(n => n.id === selectedId)
           let importedAsChild = false
-          if (selectedNode && await confirm(`選択中のノード「${selectedNode.title}」の子として取り込みますか？\nキャンセルするとツリーの最下段に追加します。`)) {
+          if (selectedNode && await confirm(`選択中のノード「${selectedNode.title}」の子として取り込みますか？\n（取り込みデータの親ノード自体は作られず、その中身が直接入ります）\nキャンセルするとツリーの最下段に親ごと追加します。`)) {
             const existingChildren = nodes.filter(n => n.parent_id === selectedNode.id)
             let replace = false
             if (existingChildren.length > 0) {
