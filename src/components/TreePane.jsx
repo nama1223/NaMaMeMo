@@ -232,6 +232,8 @@ export default function TreePane({
           disabled: !selectedNode,
           onAction: withToast('復元', () => onRestoreFromTrash(selectedNode.id)),
         },
+        right: { label: 'キャンセル', disabled: false, onAction: () => {} },
+        up: { label: 'キャンセル', disabled: false, onAction: () => {} },
         down: {
           label: '完全削除',
           disabled: !selectedNode,
@@ -243,6 +245,9 @@ export default function TreePane({
         },
       }
     : {
+        left: { label: 'キャンセル', disabled: false, onAction: () => {} },
+        right: { label: 'キャンセル', disabled: false, onAction: () => {} },
+        up: { label: 'キャンセル', disabled: false, onAction: () => {} },
         down: {
           label: '完全削除',
           disabled: !has,
