@@ -41,6 +41,7 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
   const [pendingApprovals, setPendingApprovals] = useState([])
   const [approvalLoading, setApprovalLoading] = useState(true)
   const [decidingApproval, setDecidingApproval] = useState(null)
+  const [sandboxResetting, setSandboxResetting] = useState(false)
 
   const loadPendingApprovals = async () => {
     setApprovalLoading(true)
@@ -61,6 +62,36 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
       await loadPendingApprovals()
     }
     setDecidingApproval(null)
+  }
+
+  // サンドボックスを今すぐ初期状態へ戻す（荒らされた時用。通常は月曜深夜3時に自動）
+  const handleSandboxReset = async () => {
+    if (sandboxResetting) return
+    if (!await confirm('体験用サンドボックスを今すぐ初期状態に戻しますか？\nみんなが書いた内容と添付ファイルはすべて消え、サンプル一式に戻ります。')) return
+    setSandboxResetting(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('sandbox-reset', { body: { trigger: 'manual' } })
+      if (error) {
+        let detail = error.message
+        try {
+          const body = await error.context?.json()
+          if (body?.detail) detail = body.detail
+          else if (body?.error) detail = body.error
+        } catch { /* 本文が読めなければ message のまま */ }
+        banner('サンドボックスを初期化できませんでした: ' + detail)
+      } else if (data?.ok) {
+        const driveNote = data.drive?.skipped
+          ? '添付ファイルの掃除はできませんでした（Drive連携を確認してください）。'
+          : `添付ファイル ${data.drive?.deleted ?? 0} 件を掃除しました。`
+        toast(`サンドボックスを初期状態に戻しました（カテゴリ ${data.categories} 件・メモ ${data.nodes} 件）。${driveNote}`)
+      } else {
+        banner('サンドボックスを初期化できませんでした')
+      }
+    } catch (e) {
+      banner('サンドボックスを初期化できませんでした: ' + e.message)
+    } finally {
+      setSandboxResetting(false)
+    }
   }
 
   // 添付ファイルの掃除（自分の Google Drive が対象）
@@ -279,6 +310,23 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
               </div>)}
             </div>
           )}
+        </div>
+
+        {/* サンドボックスの即時リセット */}
+        <div style={styles.orphanSection}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>🏖 体験用サンドボックス</span>
+            <button
+              style={styles.scanBtn}
+              onClick={handleSandboxReset}
+              disabled={sandboxResetting}
+            >
+              {sandboxResetting ? '初期化中…' : '今すぐ初期状態に戻す'}
+            </button>
+          </div>
+          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.5 }}>
+            通常は毎週月曜の深夜3時に自動で初期状態へ戻ります。荒らされてしまった時などに、ここからその場で戻せます（みんなが書いた内容と添付ファイルは消えます）。
+          </p>
         </div>
 
         {/* 添付ファイルの掃除（自分の Google Drive） */}
