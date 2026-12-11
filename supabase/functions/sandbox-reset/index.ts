@@ -44,19 +44,19 @@ const SAMPLE_DATA = {
     {
       key: 'welcome', categoryKey: 'intro', parentKey: null,
       title: 'ようこそ、お試し部屋へ',
-      content: `<h1>ようこそ、お試し部屋へ</h1><p>ここはログインなしで自由に編集できる共有の部屋です。</p><p>誰かが書いたメモに、別の誰かが書き足すこともできます。</p><p>ただし<strong>毎週月曜の深夜3時に初期状態へリセットされます</strong>。大事なものは置いていかないでください。お子さんとか恋人とか。</p><p><span style="color: #e53e3e"><strong>個人情報（本名・住所・連絡先など）は書かないでください。</strong></span>みんなに見えます。</p><p>荒らされてしまった時は、管理者がその場で初期状態に戻すこともあります。</p>`,
+      content: `<h1>ようこそ、お試し部屋へ</h1><p>ここはログインなしで自由に編集できる共有の部屋です。NaMaMeMoというメモアプリの体験用に用意しました。</p><h2>この部屋のルール</h2><ul><li><p>誰かが書いたメモに、別の誰かが書き足すこともできます。遠慮はいりません。</p></li><li><p>ただし<strong>毎週月曜の深夜3時に初期状態へリセットされます</strong>。大事なものは置いていかないでください。お子さんとか恋人とか。</p></li><li><p><span style="color: #e53e3e"><strong>個人情報（本名・住所・連絡先など）は書かないでください。</strong></span>みんなに見えます。</p></li><li><p>荒らされてしまった時は、管理者がその場で初期状態に戻すこともあります。</p></li></ul><h2>見て回り方</h2><p>左のツリー（スマホでは耳ボタンの▶）にカテゴリが4つあります。「はじめに」の次は「触って分かるサンプル」で機能の見本を眺めて、「みんなの落書き帳」に何か書き足して、「実用サンプル」で本登録後の使い方を想像してみてください。</p><p>気に入ったら、ログイン画面からGoogleアカウントで登録できます。登録は承認制で、管理者が確認してから使えるようになります。</p>`,
     },
     {
       key: 'try3', categoryKey: 'intro', parentKey: null,
       title: 'まず触ってみる3つ',
-      content: `<p>まずはこの3つをどうぞ。壊しても月曜深夜3時に元へ戻ります。</p><ol><li><p>メモを1つ作ってみる</p></li><li><p>このメモに1行書き足してみる（下の空行にどうぞ）</p></li><li><p>カテゴリをドラッグして並び替えてみる（カテゴリ名の横のつまみを掴みます）</p></li></ol><p></p>`,
+      content: `<p>まずはこの3つをどうぞ。壊しても月曜深夜3時に元へ戻ります。</p><ol><li><p><strong>メモを1つ作ってみる</strong> ― ツリーの上の「並列ノード」ボタンか、メモを選んだ状態で「子を追加」。タイトルと本文を書けば保存は自動です。</p></li><li><p><strong>このメモに1行書き足してみる</strong> ― 下の空行にどうぞ。保存ボタンはありません。書いたそばから保存されています。</p></li><li><p><strong>カテゴリをドラッグして並び替えてみる</strong> ― カテゴリ名の横のつまみを掴んで上下に動かします。メモ自体もドラッグで親子関係や順番を変えられます。</p></li></ol><p>ここから下は自由帳です：</p><p></p><p></p>`,
     },
 
     // ── 2. 触って分かるサンプル ──
     {
       key: 'tree', categoryKey: 'samples', parentKey: null,
       title: 'ツリーの入れ子',
-      content: `<p>メモは親子にできます。左のツリーで「親メモ」の下に「子メモ」「孫メモ」がぶら下がっているのが見えますか。</p><p>折りたたんで眺めるのも、開いて全部見るのも自由です。</p><p>下のボタンは「子孫まとめ」。このメモの下にあるメモ全部を、1つの読み物としてまとめて開けます。</p><div data-children-summary-block="" data-label="📋 子孫まとめ（ツリーの入れ子）"></div>`,
+      content: `<p>メモは親子にできます。左のツリーで「親メモ」の下に「子メモ」「孫メモ」がぶら下がっているのが見えますか。</p><p>ツリーの▶を押すと開閉します。折りたたんで眺めるのも、開いて全部見るのも自由です。階層の深さに制限はありませんが、深すぎると自分でも迷子になります。</p><p>メモはドラッグで移動できます。別のメモの下へ落とせば子になり、同じ階層で上下に動かせば順番が変わります。</p><p>下のボタンは「子孫まとめ」。このメモの下にあるメモ全部を、1つの読み物としてまとめて開けます。</p><div data-children-summary-block="" data-label="📋 子孫まとめ（ツリーの入れ子）"></div>`,
     },
     {
       key: 'tree-parent', categoryKey: 'samples', parentKey: 'tree',
@@ -81,7 +81,7 @@ const SAMPLE_DATA = {
     {
       key: 'decoration', categoryKey: 'samples', parentKey: null,
       title: '文字の装飾',
-      content: `<p><strong>太字</strong>、<em>斜体</em>、<u>下線</u>、<s>取り消し線</s>、<code>コード風</code>。</p><p><span style="color: #e53e3e">赤い文字</span>、<span style="color: #2563eb">青い文字</span>、<mark data-color="#fff3a3" style="background-color: #fff3a3; color: inherit">蛍光ペン</mark>も使えます。</p><p><span style="font-size: 22px">大きく</span>したり<span style="font-size: 11px">小さく</span>したり。</p><h2>見出しも付けられます</h2><p>上の行は見出しです。長いメモでは見出しと目次（別のサンプル参照）が効きます。</p><blockquote><p>引用はこんな見た目になります。</p></blockquote><p style="text-align: center">真ん中寄せもできます。</p>`,
+      content: `<p>文字の装飾はツールバーから付けられます。見本を並べます。</p><p><strong>太字</strong>、<em>斜体</em>、<u>下線</u>、<s>取り消し線</s>、<code>コード風</code>。</p><p><span style="color: #e53e3e">赤い文字</span>、<span style="color: #2563eb">青い文字</span>、<span style="color: #38a169">緑の文字</span>、<mark data-color="#fff3a3" style="background-color: #fff3a3; color: inherit">蛍光ペン</mark>も使えます。</p><p><span style="font-size: 22px">大きく</span>したり<span style="font-size: 11px">小さく</span>したり。</p><h1>見出し1</h1><h2>見出し2</h2><h3>見出し3</h3><p>見出しを付けると、目次ブロック（別のサンプル参照）が自動で拾ってくれます。</p><blockquote><p>引用はこんな見た目になります。誰かの言葉を引く時や、注意書きにどうぞ。</p></blockquote><p style="text-align: center">真ん中寄せもできます。</p><p style="text-align: right">右寄せもできます。</p><hr><p>上の線は区切り線です。話題が変わる時に挟むと読みやすくなります。</p>`,
     },
     {
       key: 'lists', categoryKey: 'samples', parentKey: null,
@@ -141,18 +141,18 @@ console.log(greet("お試し部屋"));</code></pre><p>等幅フォントで表�
     {
       key: 'links', categoryKey: 'samples', parentKey: null,
       title: 'リンク集の例',
-      content: `<p>よく見るサイトを1つのメモにまとめる例です。</p><ul><li><p><a target="_blank" rel="noopener noreferrer nofollow" href="https://nama1223.com/">作者のアプリ置き場</a> ― このメモアプリの作者のサイト</p></li><li><p><a target="_blank" rel="noopener noreferrer nofollow" href="https://ja.wikipedia.org/">Wikipedia</a> ― 調べもの用</p></li><li><p><a target="_blank" rel="noopener noreferrer nofollow" href="https://www.youtube.com/">YouTube</a> ― 動画用（埋め込みは別のサンプル参照）</p></li></ul><p>X（旧Twitter）の投稿へのリンクを貼ると、本文の下に投稿のプレビューも出ます。試しに誰かの投稿URLを下に貼ってみてください。</p><p></p>`,
+      content: `<p>よく見るサイトを1つのメモにまとめる例です。リンクはツールバーのリンクボタンか、URLを貼るだけで作れます。</p><ul><li><p><a target="_blank" rel="noopener noreferrer nofollow" href="https://nama1223.com/">作者のアプリ置き場</a> ― このメモアプリの作者のサイト</p></li><li><p><a target="_blank" rel="noopener noreferrer nofollow" href="https://ja.wikipedia.org/">Wikipedia</a> ― 調べもの用</p></li><li><p><a target="_blank" rel="noopener noreferrer nofollow" href="https://www.youtube.com/">YouTube</a> ― 動画用（埋め込みは別のサンプル参照）</p></li></ul><h2>リンク集の作り方のコツ</h2><ul><li><p>カテゴリごとに子メモへ分ける（仕事用・趣味用・買い物用など）</p></li><li><p>リンクの横に「なぜ保存したか」を一言添える。後で見た時に思い出せます</p></li><li><p>X（旧Twitter）の投稿へのリンクを貼ると、本文の下に投稿のプレビューも出ます</p></li></ul><p>試しに好きなサイトのURLを下に貼ってみてください。</p><p></p>`,
     },
     {
       key: 'image', categoryKey: 'samples', parentKey: null,
       title: '画像添付の例',
-      content: `<p>画像や音声、動画、PDFをメモに添付できます。ツールバーの添付ボタンから、試しに何か貼ってみてください。</p><p>（ここには本来サンプル画像が入る予定です。チュートリアルのキャラクターを置く計画ですが、リセット時の掃除と絡むため、まずは文字だけの案内になっています）</p><p>添付はみんなで合計100MBまでです。大きなファイルは控えめにどうぞ。</p>`,
+      content: `<p>画像や音声、動画、PDFをメモに添付できます。ツールバーの添付ボタンから選ぶか、ファイルをドラッグ＆ドロップしてください。スマホでは写真を選ぶだけです。</p><ul><li><p>画像はサムネイル表示され、押すと拡大します。アニメーションWebPやGIFも動きます</p></li><li><p>音声・動画はその場で再生できます</p></li><li><p>添付ファイルは自分のGoogle Driveに保存されます（この体験部屋では専用スペースに保存されます）</p></li></ul><p>（ここには本来サンプル画像が入る予定です。チュートリアルのキャラクターを置く計画ですが、リセット時の掃除と絡むため、まずは文字だけの案内になっています）</p><p>この部屋の添付はみんなで合計100MBまでです。大きなファイルは控えめにどうぞ。試しに何か1枚貼ってみてください。</p>`,
     },
     {
       key: 'public', categoryKey: 'samples', parentKey: null,
       title: '公開ページの例',
       isPublic: true, commentMode: 'approval', adminName: 'お試し部屋の管理人',
-      content: `<h1>公開ページの例</h1><p>このメモは「公開」設定になっています。公開用リンクを知っている人は、ログインしなくてもこのメモと、その下の子メモを読めます。</p><p>自分の部屋でメモを公開すると、こんな見た目のページになります。子メモも一緒に公開されるので、目次代わりの親メモに子メモをぶら下げる使い方ができます。</p><p>コメントは承認制にしてあります。公開ページからコメントを送ると、管理者が承認するまで表示されません。</p>`,
+      content: `<h1>公開ページの例</h1><p>このメモは「公開」設定になっています。公開用リンクを知っている人は、ログインしなくてもこのメモと、その下の子メモを読めます。</p><h2>公開の仕組み</h2><ul><li><p>公開できるのはメモ単位。公開したメモの子孫も一緒に公開されます</p></li><li><p>目次代わりの親メモに子メモをぶら下げる使い方ができます</p></li><li><p>公開を止めればリンクは即座に無効になります</p></li></ul><h2>コメント</h2><p>このメモはコメント承認制にしてあります。公開ページからコメントを送ると、管理者が承認するまで表示されません。コメントを完全に閉じることも、自由に書けるようにすることもできます。</p><p>自分の部屋でメモを公開すると、こんな見た目のページになります。ブログ代わりや、イベントのお知らせ置き場にどうぞ。</p>`,
     },
     {
       key: 'public-child', categoryKey: 'samples', parentKey: 'public',
@@ -164,34 +164,34 @@ console.log(greet("お試し部屋"));</code></pre><p>等幅フォントで表�
     {
       key: 'free', categoryKey: 'board', parentKey: null,
       title: '自由帳',
-      content: `<p>何を書いてもいい場所。月曜深夜3時のリセットで消えるので、気楽にどうぞ。</p><p></p>`,
+      content: `<p>何を書いてもいい場所。月曜深夜3時のリセットで消えるので、気楽にどうぞ。</p><p>落書き、独り言、今日の出来事、なんでも。誰かが読んで返事を書き足してくれるかもしれません。</p><hr><p>（ここから下にどうぞ）</p><p></p><p></p>`,
     },
     {
       key: 'shiritori', categoryKey: 'board', parentKey: null,
       title: 'しりとり',
-      content: `<p>最初の言葉は「なまめも」。続きを書き足してください。</p><p>なまめも →</p>`,
+      content: `<p>しりとりの続きを書き足してください。最後の言葉の末尾から始まる言葉を、矢印の後ろに足していく形です。</p><p>ルールはゆるめで。「ん」で終わったら負けですが、リセットで全部消えるので勝ち負けは来週へ持ち越し不可です。</p><hr><p>なまめも →</p>`,
     },
     {
       key: 'song', categoryKey: 'board', parentKey: null,
       title: 'おすすめの一曲',
-      content: `<p>曲名と、ひとこと理由をどうぞ。</p><ul><li><p>（例）曲名 ― 理由はここに</p></li></ul>`,
+      content: `<p>おすすめの一曲を、曲名とひとこと理由でどうぞ。YouTubeのURLを貼ると埋め込み再生もできます。</p><ul><li><p>（例）曲名 ― 理由はここに</p></li><li><p></p></li></ul>`,
     },
     {
       key: 'dinner', categoryKey: 'board', parentKey: null,
       title: '今日の晩ごはん',
-      content: `<p>献立に困っている人のための置き場。今日の晩ごはんを書いていってください。</p><ul><li><p>（例）カレー</p></li></ul>`,
+      content: `<p>献立に困っている人のための置き場。今日の晩ごはんを書いていってください。</p><p>誰かの献立が、別の誰かの明日の献立になるかもしれません。</p><ul><li><p>（例）カレー</p></li><li><p></p></li></ul>`,
     },
 
     // ── 4. 実用サンプル ──
     {
       key: 'shopping', categoryKey: 'practical', parentKey: null,
       title: '買い物リスト',
-      content: `<p>チェックボックスで買い物リストにする例です。買ったらチェック。</p><ul data-type="taskList"><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>牛乳</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>卵</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>おからパウダー</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>新築一戸建て</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>手頃な惑星(ワープゲートから15分以内)</p></div></li></ul>`,
+      content: `<p>チェックボックスで買い物リストにする例です。買ったらチェック。スマホで開きながら店を回る想定です。</p><ul data-type="taskList"><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>牛乳</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>卵</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>おからパウダー</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>新築一戸建て</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>手頃な惑星(ワープゲートから15分以内)</p></div></li></ul><p>買い終わったらチェックを外して来週も使い回せます。惑星は在庫次第です。</p>`,
     },
     {
       key: 'travel', categoryKey: 'practical', parentKey: null,
       title: '旅行の計画メモ',
-      content: `<h2>行き先</h2><p>（行き先と日程をここに）</p><h2>持ち物</h2><ul data-type="taskList"><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>充電器</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>着替え</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>おやつ（上限なし）</p></div></li></ul><h2>調べたこと</h2><p>電車の時刻やお店の営業時間など、調べたことをここに貯めます。</p>`,
+      content: `<h2>行き先</h2><p>（行き先と日程をここに。例：来月の連休に温泉地へ2泊）</p><h2>持ち物</h2><ul data-type="taskList"><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>充電器</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>着替え</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>おやつ（上限なし）</p></div></li><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>常備薬</p></div></li></ul><h2>調べたこと</h2><p>電車の時刻やお店の営業時間など、調べたことをここに貯めます。リンクを貼っておくと現地で開くだけで済みます。</p><h2>行程</h2><ol><li><p>1日目：移動と宿入り</p></li><li><p>2日目：観光</p></li><li><p>3日目：帰路</p></li></ol><p>子メモに日ごとの詳細を分けるのもおすすめです。</p>`,
     },
     {
       key: 'ai-dev', categoryKey: 'practical', parentKey: null,
