@@ -3,6 +3,7 @@ import { supabase } from '../supabaseClient'
 import { MAX_LOGIN_COUNT, MAX_DB_MB, MAX_STORAGE_MB } from '../hooks/useSettings'
 import { useDialog } from './DialogProvider'
 import { scanDriveOrphans, deleteDriveFile, getDriveTokenWithTimeout } from '../utils/driveOrphans'
+import { saveQuarantineToDrive, listQuarantine, restoreQuarantineToSelf, QUARANTINE_KEEP_DAYS } from '../utils/driveBackup'
 
 // 管理者判定：環境変数で管理者メールを設定
 const ADMIN_EMAILS = (import.meta.env.VITE_ADMIN_EMAILS || '').split(',').map(e => e.trim()).filter(Boolean)
@@ -37,6 +38,8 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(null)
+  const [quarantine, setQuarantine] = useState(null)
+  const [quarantineBusy, setQuarantineBusy] = useState(false)
   const [totalLoginCount, setTotalLoginCount] = useState(0)
   const [pendingApprovals, setPendingApprovals] = useState([])
   const [approvalLoading, setApprovalLoading] = useState(true)
@@ -235,9 +238,17 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
       toast('自分自身は削除できません')
       return
     }
-    if (!await confirm(`このユーザーをアカウントごと完全に削除しますか？\n（全データと登録枠が消え、元に戻せません）`)) return
+    if (!await confirm(`このユーザーをアカウントごと完全に削除しますか？\n（データは削除前にDriveの「削除アカウントデータ」へ隔離保管されます）`)) return
     setDeleting(userId)
     try {
+      // 削除前にデータを書き出して管理者のDriveへ隔離保管する
+      const { data: exported, error: exportError } = await supabase.rpc('admin_export_user_data', { p_user_id: userId })
+      if (exportError || !exported) {
+        banner('隔離保管用の書き出しに失敗したため、削除を中止しました。admin_export_user.sql を実行済みか確認してください。')
+        setDeleting(null)
+        return
+      }
+      await saveQuarantineToDrive(settings, exported)
       // データ＋承認行＋アカウント本体までサーバー側で消す。
       // 旧実装はクライアントからデータだけ消していたため、開き直すと復活していた。
       const { data, error } = await supabase.rpc('admin_delete_user', { p_user_id: userId })
@@ -248,13 +259,28 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
       }
       setUsers(prev => prev.filter(u => u.id !== userId))
       setTotalLoginCount(prev => Math.max(0, prev - 1))
-      toast('ユーザーを削除しました')
+      toast('ユーザーを削除しました（データは隔離保管済み）')
     } catch (e) {
       banner('削除中にエラーが発生しました: ' + e.message)
     }
     setDeleting(null)
   }
 
+  const handleListQuarantine = async () => {
+    setQuarantineBusy(true)
+    try { setQuarantine(await listQuarantine(settings)) }
+    catch (e) { banner('隔離保管の一覧取得に失敗しました: ' + e.message) }
+    setQuarantineBusy(false)
+  }
+  const handleRestoreQuarantine = async (file) => {
+    if (!await confirm(`「${file.name}」を自分のアカウントへ復旧カテゴリとして取り込みますか？`)) return
+    setQuarantineBusy(true)
+    try {
+      const r = await restoreQuarantineToSelf(settings, currentUserId, file.id)
+      toast(`復旧しました（${r.categoryCount}カテゴリ・${r.nodeCount}件）`)
+    } catch (e) { banner('復旧に失敗しました: ' + e.message) }
+    setQuarantineBusy(false)
+  }
   const dbUsagePct = (bytes) => Math.min(100, (bytes / (MAX_DB_MB * 1024 * 1024)) * 100)
   const storageUsagePct = (bytes) => bytes == null ? 0 : Math.min(100, (bytes / (MAX_STORAGE_MB * 1024 * 1024)) * 100)
 
@@ -480,6 +506,25 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
               })}
             </div>
           )}
+        </div>
+        <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <strong style={{ fontSize: 13 }}>削除アカウントデータ（隔離保管）</strong>
+            <button style={styles.closeFooterBtn} onClick={handleListQuarantine} disabled={quarantineBusy}>
+              {quarantineBusy ? '処理中…' : '一覧を見る'}
+            </button>
+          </div>
+          <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '6px 0 0' }}>
+            ユーザー削除時にDriveへ保管され、{QUARANTINE_KEEP_DAYS}日を過ぎると一覧表示時に自動で消えます。復旧は自分のアカウントへ「復旧：」カテゴリとして取り込みます。
+          </p>
+          {quarantine && (quarantine.length === 0
+            ? <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>隔離保管はありません</p>
+            : quarantine.map(f => (
+              <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                <span style={{ flex: 1, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</span>
+                <button style={styles.closeFooterBtn} onClick={() => handleRestoreQuarantine(f)} disabled={quarantineBusy}>復旧</button>
+              </div>
+            )))}
         </div>
         <div style={styles.footer}>
           <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>⚠ Supabase Auth のユーザー削除は管理ダッシュボードから行ってください</p>

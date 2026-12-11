@@ -93,3 +93,106 @@ export async function restoreBackupFromDrive(settings, userId, fileId) {
   }
   return { nodeCount: Object.keys(idMap).length, categoryCount: Object.keys(catMap).length }
 }
+
+// ── 削除アカウントの隔離保管（管理者用） ──
+const QUARANTINE_FOLDER = '削除アカウントデータ'
+const QUARANTINE_PREFIX = 'namamemo-deleted-'
+export const QUARANTINE_KEEP_DAYS = 90
+
+async function getOrCreateQuarantineFolder(token) {
+  const appFolderId = await getOrCreateAppFolder(token)
+  const q = encodeURIComponent(`name = '${QUARANTINE_FOLDER}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false${appFolderId ? ` and '${appFolderId}' in parents` : ''}`)
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  const data = await res.json().catch(() => ({}))
+  if (data.files?.[0]?.id) return data.files[0].id
+  const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: QUARANTINE_FOLDER, mimeType: 'application/vnd.google-apps.folder', parents: appFolderId ? [appFolderId] : undefined }),
+  })
+  if (!createRes.ok) throw new Error('隔離保管フォルダを作成できませんでした')
+  return (await createRes.json()).id
+}
+
+export async function saveQuarantineToDrive(settings, payload) {
+  const token = await getValidDriveToken(settings)
+  if (!token) throw new Error('Google Driveに接続できません')
+  const folderId = await getOrCreateQuarantineFolder(token)
+  const label = (payload.deletedUserEmail || payload.deletedUserId || 'user').replace(/[^\w.@-]/g, '_')
+  const name = `${QUARANTINE_PREFIX}${label}-${Date.now()}.nmmmf`
+  const boundary = 'namamemo-quarantine-boundary'
+  const metadata = { name, parents: [folderId], mimeType: 'application/json' }
+  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(payload)}\r\n--${boundary}--`
+  const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': `multipart/related; boundary=${boundary}` },
+    body,
+  })
+  if (!res.ok) throw new Error('隔離保管への保存に失敗しました（' + res.status + '）')
+  return name
+}
+
+export async function listQuarantine(settings) {
+  const token = await getValidDriveToken(settings)
+  if (!token) throw new Error('Google Driveに接続できません')
+  const folderId = await getOrCreateQuarantineFolder(token)
+  const q = encodeURIComponent(`'${folderId}' in parents and trashed = false`)
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,createdTime,size)&orderBy=createdTime desc&pageSize=100`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) throw new Error('隔離保管の一覧取得に失敗しました')
+  const files = (await res.json()).files || []
+  // 保持期間を過ぎたものは自動で消す
+  const cutoff = Date.now() - QUARANTINE_KEEP_DAYS * 24 * 60 * 60 * 1000
+  const kept = []
+  for (const f of files) {
+    if (new Date(f.createdTime).getTime() < cutoff) {
+      await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}`, {
+        method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {})
+    } else kept.push(f)
+  }
+  return kept
+}
+
+// 隔離保管から管理者自身のアカウントへ復旧カテゴリとして取り込む
+export async function restoreQuarantineToSelf(settings, userId, fileId) {
+  const token = await getValidDriveToken(settings)
+  if (!token) throw new Error('Google Driveに接続できません')
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) throw new Error('隔離保管からの取得に失敗しました')
+  const data = await res.json()
+  if (!Array.isArray(data.nodes)) throw new Error('ファイルの形式が違います')
+  const { data: existing } = await supabase.from('categories').select('position').eq('user_id', userId)
+  let nextPos = existing?.length ? Math.max(...existing.map(c => c.position || 0)) + 1 : 0
+  const catMap = {}
+  for (const cat of (data.categories || [])) {
+    const { data: inserted, error } = await supabase.from('categories')
+      .insert({ user_id: userId, name: `復旧：${cat.name}`, position: nextPos++ }).select().single()
+    if (error) throw new Error(error.message)
+    catMap[cat.id] = inserted.id
+  }
+  const idMap = {}
+  const remaining = [...data.nodes]
+  let guard = remaining.length + 5
+  while (remaining.length > 0 && guard-- > 0) {
+    const idx = remaining.findIndex(n => !n.parent_id || idMap[n.parent_id])
+    if (idx === -1) break
+    const n = remaining.splice(idx, 1)[0]
+    const { data: inserted, error } = await supabase.from('nodes').insert({
+      user_id: userId,
+      category_id: catMap[n.category_id] || Object.values(catMap)[0] || null,
+      parent_id: n.parent_id ? idMap[n.parent_id] : null,
+      title: n.title || '無題', content: n.content || '',
+      position: n.position || 0, is_expanded: n.is_expanded ?? false,
+      title_style: n.title_style || null, is_public: false,
+    }).select().single()
+    if (error) throw new Error(error.message)
+    idMap[n.id] = inserted.id
+  }
+  return { nodeCount: Object.keys(idMap).length, categoryCount: Object.keys(catMap).length }
+}
