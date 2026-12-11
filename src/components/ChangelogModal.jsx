@@ -1,6 +1,14 @@
-export const VERSION = '1.22'
+export const VERSION = '1.23'
 
 export const CHANGELOG = [
+  {
+    version: '1.23',
+    date: '2026-12-11',
+    items: [
+      '耳ボタンがマウスでもドラッグでサイズ調整できるようになりました',
+      'ツリーの設置方向を変えたときに画面をはみ出さないよう修正しました',
+    ],
+  },
   {
     version: '1.22',
     date: '2026-12-11',

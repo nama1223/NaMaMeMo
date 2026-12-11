@@ -124,6 +124,7 @@ export default function App() {
   const rafId = useRef(null)
   const longPressTimer = useRef(null)
   const resizeDragModeRef = useRef(false)
+  const earDragMovedRef = useRef(false)
   // フルオープン前のサイズを記憶する
   const prevPaneSizeRef = useRef(null)
 
@@ -647,11 +648,18 @@ export default function App() {
 
   const onHandleMouseDown = useCallback((e) => { e.preventDefault(); startDrag(e.clientX, e.clientY) }, [startDrag])
 
+  // 耳ボタンもマウスで直接ドラッグできる（Windows向け。動かさず離せば通常クリック）
+  const onEarMouseDown = useCallback((e) => {
+    earDragMovedRef.current = false
+    startDrag(e.clientX, e.clientY)
+  }, [startDrag])
+
   useEffect(() => {
     const onMouseMove = (e) => {
       if (!dragState.current.active || resizeDragModeRef.current) return
       const current = cfg.isH ? e.clientX : e.clientY
       const delta = cfg.rev ? dragState.current.startCoord - current : current - dragState.current.startCoord
+      if (Math.abs(delta) > 4) earDragMovedRef.current = true
       const next = Math.min(getMaxSize(pos), Math.max(MIN_SIZE, dragState.current.startSize + delta))
       paneSizeRef.current = next
       if (rafId.current) cancelAnimationFrame(rafId.current)
@@ -667,6 +675,17 @@ export default function App() {
   }, [cfg, setPaneSize])
 
   useEffect(() => { paneSizeRef.current = paneSize }, [paneSize])
+
+  // 設置方向を回したとき等、ツリーが画面をはみ出すサイズになっていたら上限に収める
+  useEffect(() => {
+    const clamp = () => {
+      const max = getMaxSize(pos)
+      if (paneSizeRef.current > max) setPaneSize(max)
+    }
+    clamp()
+    window.addEventListener('resize', clamp)
+    return () => window.removeEventListener('resize', clamp)
+  }, [pos, setPaneSize])
 
   // ── Drive移設 ──
   const {
@@ -1096,9 +1115,10 @@ export default function App() {
           <button
             style={{ ...earStyle, ...offset, background: resizeDragMode ? 'var(--accent)' : isActive ? 'var(--accent-bg)' : 'var(--surface)', color: resizeDragMode ? 'white' : isActive ? 'var(--accent)' : 'var(--text-muted)', fontSize: 11, fontWeight: 700 }}
             onTouchStart={onEarTouchStart} onTouchMove={onEarTouchMove} onTouchEnd={makeEarTouchEnd('close')}
+            onMouseDown={onEarMouseDown}
             onTouchCancel={() => { clearTimeout(longPressTimer.current); setResizeDragMode(false); resizeDragModeRef.current = false; dragState.current.active = false }}
             onClick={() => {
-              if (resizeDragModeRef.current) return
+              if (resizeDragModeRef.current || earDragMovedRef.current) { earDragMovedRef.current = false; return }
               updateSettings({ showTree: false })
             }}
             title="ツリーを収納（長押しでサイズ調整）"
@@ -1117,9 +1137,10 @@ export default function App() {
           <button
             style={{ ...earStyle, ...offset, background: resizeDragMode ? 'var(--accent)' : isActive ? 'var(--accent-bg)' : 'var(--surface)', color: resizeDragMode ? 'white' : isActive ? 'var(--accent)' : 'var(--text-muted)', fontSize: 11, fontWeight: 700 }}
             onTouchStart={onEarTouchStart} onTouchMove={onEarTouchMove} onTouchEnd={makeEarTouchEnd('mid')}
+            onMouseDown={onEarMouseDown}
             onTouchCancel={() => { clearTimeout(longPressTimer.current); setResizeDragMode(false); resizeDragModeRef.current = false; dragState.current.active = false }}
             onClick={() => {
-              if (resizeDragModeRef.current) return
+              if (resizeDragModeRef.current || earDragMovedRef.current) { earDragMovedRef.current = false; return }
               if (!settings.showTree) {
                 // 収納中→自由サイズで開く
                 updateSettings({ showTree: true })
@@ -1147,9 +1168,10 @@ export default function App() {
           <button
             style={{ ...earStyle, ...offset, background: resizeDragMode ? 'var(--accent)' : isActive ? 'var(--accent-bg)' : 'var(--surface)', color: resizeDragMode ? 'white' : isActive ? 'var(--accent)' : 'var(--text-muted)', fontSize: 11, fontWeight: 700 }}
             onTouchStart={onEarTouchStart} onTouchMove={onEarTouchMove} onTouchEnd={makeEarTouchEnd('open')}
+            onMouseDown={onEarMouseDown}
             onTouchCancel={() => { clearTimeout(longPressTimer.current); setResizeDragMode(false); resizeDragModeRef.current = false; dragState.current.active = false }}
             onClick={() => {
-              if (resizeDragModeRef.current) return
+              if (resizeDragModeRef.current || earDragMovedRef.current) { earDragMovedRef.current = false; return }
               // フルオープン前のサイズを記憶
               if (paneSize < getMaxSize(pos) - 10) {
                 prevPaneSizeRef.current = paneSize
