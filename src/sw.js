@@ -82,8 +82,9 @@ registerRoute(
   'POST'
 )
 
-// アプリの更新モーダルから「今すぐ更新」が押されたときのみ skipWaiting を呼ぶ
-// （install イベントでの自動 skipWaiting は Supabase ロック競合を引き起こすため使わない）
+// 新版は待機せず即座に有効化する（白画面の旧版に閉じ込められる事態を防ぐ）
+self.addEventListener('install', () => { self.skipWaiting() })
+self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()) })
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting()
