@@ -1261,7 +1261,7 @@ export default function App() {
         </div>
       </header>
 
-      {sandboxUser && <div style={styles.sandboxBanner}>体験用サンドボックスです。みんなで自由に編集できます。内容は定期的にリセットされます</div>}
+      {sandboxUser && <div style={styles.sandboxBanner}>体験用サンドボックスです。みんなで自由に編集できます。サンプルはカテゴリ4つ分あります（ツリー上部で切替）。内容は毎週月曜の深夜3時にリセットされます</div>}
 
       {updateBanner && (
         <div style={styles.updateBanner}>
