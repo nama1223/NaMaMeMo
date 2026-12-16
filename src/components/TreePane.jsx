@@ -10,6 +10,7 @@ import TreeNode from './TreeNode'
 import CategoryBar from './CategoryBar'
 import FlickButton from './FlickButton'
 import SearchAndStyleBar from './SearchAndStyleBar'
+import SearchSnippet from './SearchSnippet'
 import { TRASH_NODE_MARKER } from '../hooks/useNodes'
 import { useDialog } from './DialogProvider'
 
@@ -84,6 +85,28 @@ export default function TreePane({
         return titleMatch || contentMatch;
       })
     : []
+
+  // 検索結果をカテゴリごとにまとめる（見出しはカテゴリごとに1回だけ）。
+  // 並びは searchedNodes の出現順（カテゴリ表示順→位置順）をそのまま保つ。
+  const searchedGroups = []
+  {
+    const byKey = new Map()
+    for (const node of searchedNodes) {
+      const key = node.category_id ?? '__uncategorized__'
+      if (!byKey.has(key)) {
+        const cat = node.category_id ? categories.find(c => c.id === node.category_id) : null
+        const group = {
+          key,
+          name: cat ? cat.name : (node.category_id ? '別カテゴリ' : 'カテゴリ未設定'),
+          isActive: !!node.category_id && node.category_id === activeCategoryId,
+          nodes: [],
+        }
+        byKey.set(key, group)
+        searchedGroups.push(group)
+      }
+      byKey.get(key).nodes.push(node)
+    }
+  }
 
   // ── D&D 状態 ──
   // state はレンダリング用、ref は endDrag 内での最新値参照用
@@ -351,38 +374,59 @@ export default function TreePane({
         {loading ? (
           <div style={styles.empty}>読み込み中…</div>
         ) : searchQuery ? (
-          // ★ 検索中：フラットなリストとして表示する
+          // ★ 検索中：カテゴリごとの見出し（1回だけ）＋件数＋プレビュー付きで表示する
           searchedNodes.length === 0 ? (
-            <div style={styles.empty}>一致するノードが見つかりません</div>
+            <div style={styles.empty}>一致するノードが見つかりません（0件）</div>
           ) : (
-            searchedNodes.map(node => (
-              <div key={node.id}>
-              {node.category_id && node.category_id !== activeCategoryId && (
-                <div style={{ fontSize: 10, color: 'var(--text-muted)', padding: '4px 10px 0' }}>
-                  📁 {categories.find(c => c.id === node.category_id)?.name || '別カテゴリ'}
-                </div>
-              )}
-              <TreeNode
-                node={node}
-                nodes={[]}
-                selectedId={selectedId}
-                onSelect={(id) => onSelectCrossNode ? onSelectCrossNode(node) : onSelect(id)}
-                onToggle={() => {}}
-                draggingId={draggingId}
-                dropTarget={null}
-                onDragStart={() => {}}
-                onDragMove={() => {}}
-                onDragEnd={() => {}}
-                onDragCancel={() => {}}
-                depth={0}
-                trashNodeId={trashNode?.id}
-                nodeLineHeight={nodeLineHeight}
-                searchQuery={searchQuery}
-                commentBadges={commentBadgesByNode}
-                onCommentBadgeClick={onOpenCommentAdmin}
-              />
+            <div data-search-results>
+              <div data-search-count style={{ fontSize: 11, color: 'var(--text-muted)', padding: '2px 10px 6px' }}>
+                {searchedNodes.length}件
+                {searchedGroups.length > 1 && (
+                  <span>（{searchedGroups.map(g => `${g.name} ${g.nodes.length}件`).join('・')}）</span>
+                )}
               </div>
-            ))
+              {searchedGroups.map(group => (
+                <div key={group.key} data-search-group={group.name}>
+                  <div style={{
+                    fontSize: 11, fontWeight: 700, color: 'var(--text-muted)',
+                    padding: '8px 10px 2px', borderTop: '1px solid var(--border)',
+                  }}>
+                    📁 {group.name}
+                    <span style={{ fontWeight: 400 }}>（{group.nodes.length}件）</span>
+                    {group.isActive && <span style={{ fontWeight: 400 }}>・表示中</span>}
+                  </div>
+                  {group.nodes.map(node => (
+                    <div key={node.id}>
+                      <TreeNode
+                        node={node}
+                        nodes={[]}
+                        selectedId={selectedId}
+                        onSelect={(id) => onSelectCrossNode ? onSelectCrossNode(node) : onSelect(id)}
+                        onToggle={() => {}}
+                        draggingId={draggingId}
+                        dropTarget={null}
+                        onDragStart={() => {}}
+                        onDragMove={() => {}}
+                        onDragEnd={() => {}}
+                        onDragCancel={() => {}}
+                        depth={0}
+                        trashNodeId={trashNode?.id}
+                        nodeLineHeight={nodeLineHeight}
+                        searchQuery={searchQuery}
+                        commentBadges={commentBadgesByNode}
+                        onCommentBadgeClick={onOpenCommentAdmin}
+                      />
+                      <div
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => onSelectCrossNode ? onSelectCrossNode(node) : onSelect(node.id)}
+                      >
+                        <SearchSnippet node={node} query={searchQuery} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
           )
         ) : rootNodes.length === 0 ? (
           <div style={styles.empty}>

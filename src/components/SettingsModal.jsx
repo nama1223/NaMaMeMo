@@ -3,6 +3,7 @@ import { ALL_TOOLBAR_ITEMS, THEMES, THEME_ROWS } from '../hooks/useSettings'
 import { supabase } from '../supabaseClient'
 import { useDialog } from './DialogProvider'
 import DeleteAccountModal from './DeleteAccountModal'
+import OrphanCleanup from './OrphanCleanup'
 import { saveBackupToDrive, listDriveBackups, restoreBackupFromDrive } from '../utils/driveBackup'
 
 const POSITION_OPTIONS = [
@@ -213,6 +214,14 @@ export default function SettingsModal({
               <Section title="外部ストレージ連携">
                 <GoogleDriveSettings settings={localSettings} updateSettings={updateMultipleSettings} />
               </Section>
+
+              {/* 添付ファイルの掃除は全ユーザーが自分の分を行えるよう設定に置く。
+                  体験用サンドボックスは共有アカウントのため出さない */}
+              {!isSandbox && (
+                <Section title="添付ファイルの掃除">
+                  <OrphanCleanup currentUserId={userId} settings={settings} />
+                </Section>
+              )}
 
               {!isSandbox && <Section title="アカウント削除">
                 <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 10 }}>
