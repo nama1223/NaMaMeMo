@@ -591,8 +591,8 @@ function Section({ title, danger = false, children }) {
   return (
     <div style={{ marginBottom: 24 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 12 }}>
-        <p style={{ fontSize: 12, fontWeight: 700, color: danger ? '#fff' : 'var(--text)', background: danger ? '#c0392b' : 'var(--border)', borderRadius: '6px 0 0 6px', padding: '4px 10px', letterSpacing: '0.08em', margin: 0, whiteSpace: 'nowrap' }}>{title}</p>
-        <span style={{ flex: 1, height: 2, background: danger ? '#c0392b' : 'var(--border)' }} />
+        <p style={{ fontSize: 12, fontWeight: 700, color: '#fff', background: danger ? '#c0392b' : 'var(--accent)', borderRadius: '6px 0 0 6px', padding: '4px 10px', letterSpacing: '0.08em', margin: 0, whiteSpace: 'nowrap' }}>{title}</p>
+        <span style={{ flex: 1, height: 2, background: danger ? '#c0392b' : 'var(--accent)' }} />
       </div>
       {children}
     </div>
