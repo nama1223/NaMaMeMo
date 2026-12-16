@@ -279,14 +279,6 @@ export default function AdminModal({ onClose, currentUserId, onRunDiagnostics, s
           </p>
         </div>
 
-        {/* 添付ファイルの掃除は設定画面へ移設（各自が自分の Drive を掃除する） */}
-        <div style={styles.orphanSection}>
-          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>🧹 添付ファイルの掃除</span>
-          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.5 }}>
-            設定画面（一般タブ）に移りました。添付ファイルは各ユーザーの Google Drive にあるため、管理者が他のユーザーの分を消すことはできません。各自が自分の分を掃除する形です。
-          </p>
-        </div>
-
         <div style={styles.body}>
           {loading ? (
             <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>読み込み中…</p>

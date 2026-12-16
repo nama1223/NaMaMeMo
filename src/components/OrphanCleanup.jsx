@@ -115,7 +115,7 @@ export default function OrphanCleanup({ currentUserId, settings }) {
         </button>
       </div>
       <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.5 }}>
-        メモから消えたのに、あなたの Google Drive に残っている添付ファイル（画像・音声・動画・PDF）を探します。対象は自分の Google Drive だけです。他のユーザーの添付は、その人の Drive にあるため、各自で掃除してください。探すだけでは何も変わりません。
+        メモから消えたのに、あなたの Google Drive に残っている添付ファイル（画像・音声・動画・PDF）を探します。探すだけでは何も変わりません。
       </p>
       {scanStatus === 'done' && (
         orphans.length === 0 ? (
