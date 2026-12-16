@@ -341,9 +341,28 @@ const TableOfContentsBlock = Node.create({
         'font-size:10px;color:var(--text-muted,#888);padding:0;flex-shrink:0;',
       ].join('')
       deleteBtn.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation() })
+      if (!editor.isEditable) deleteBtn.style.display = 'none'
+      let deleteArmed = false
       deleteBtn.addEventListener('click', e => {
         e.preventDefault(); e.stopPropagation()
         if (!editor.isEditable) return
+        if (!deleteArmed) {
+          deleteArmed = true
+          deleteBtn.textContent = '削除？'
+          deleteBtn.style.width = 'auto'
+          deleteBtn.style.padding = '0 6px'
+          deleteBtn.style.color = '#fff'
+          deleteBtn.style.background = '#d9534f'
+          setTimeout(() => {
+            deleteArmed = false
+            deleteBtn.textContent = '✕'
+            deleteBtn.style.width = '22px'
+            deleteBtn.style.padding = '0'
+            deleteBtn.style.color = 'var(--text-muted,#888)'
+            deleteBtn.style.background = 'var(--surface,#f7f7f8)'
+          }, 3000)
+          return
+        }
         if (typeof getPos === 'function') {
           const pos = getPos()
           editor.view.dispatch(editor.state.tr.delete(pos, pos + 1))
@@ -550,7 +569,7 @@ const ChildrenSummaryBlock = Node.create({
 
       // ヒント
       const hint = document.createElement('span')
-      hint.textContent = 'タップで展開 →'
+      hint.textContent = 'タップで展開'
       hint.style.cssText = 'font-size:11px;color:rgba(20,160,100,0.7);flex-shrink:0;'
 
       // 削除ボタン
@@ -560,9 +579,28 @@ const ChildrenSummaryBlock = Node.create({
       deleteBtn.title = 'ブロックを削除'
       deleteBtn.style.cssText = 'width:22px;height:22px;display:flex;align-items:center;justify-content:center;background:var(--surface,#f7f7f8);border:1px solid var(--border,#e5e5e7);border-radius:4px;cursor:pointer;font-size:11px;color:var(--text-muted,#888);padding:0;flex-shrink:0;'
       deleteBtn.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation() })
+      if (!editor.isEditable) deleteBtn.style.display = 'none'
+      let deleteArmed = false
       deleteBtn.addEventListener('click', e => {
         e.preventDefault(); e.stopPropagation()
         if (!editor.isEditable) return
+        if (!deleteArmed) {
+          deleteArmed = true
+          deleteBtn.textContent = '削除？'
+          deleteBtn.style.width = 'auto'
+          deleteBtn.style.padding = '0 6px'
+          deleteBtn.style.color = '#fff'
+          deleteBtn.style.background = '#d9534f'
+          setTimeout(() => {
+            deleteArmed = false
+            deleteBtn.textContent = '✕'
+            deleteBtn.style.width = '22px'
+            deleteBtn.style.padding = '0'
+            deleteBtn.style.color = 'var(--text-muted,#888)'
+            deleteBtn.style.background = 'var(--surface,#f7f7f8)'
+          }, 3000)
+          return
+        }
         if (typeof getPos === 'function') {
           const pos = getPos()
           editor.view.dispatch(editor.state.tr.delete(pos, pos + node.nodeSize))
