@@ -590,9 +590,9 @@ function Section({ title, danger = false, children }) {
   const color = danger ? '#c0392b' : 'var(--text-muted)'
   return (
     <div style={{ marginBottom: 24 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-        <p style={{ fontSize: 11, fontWeight: 700, color, textTransform: 'uppercase', letterSpacing: '0.08em', margin: 0, whiteSpace: 'nowrap' }}>{title}</p>
-        <span style={{ flex: 1, borderTop: `1px solid ${danger ? '#c0392b66' : 'var(--border)'}` }} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 12 }}>
+        <p style={{ fontSize: 12, fontWeight: 700, color: danger ? '#fff' : 'var(--text)', background: danger ? '#c0392b' : 'var(--border)', borderRadius: '6px 0 0 6px', padding: '4px 10px', letterSpacing: '0.08em', margin: 0, whiteSpace: 'nowrap' }}>{title}</p>
+        <span style={{ flex: 1, height: 2, background: danger ? '#c0392b' : 'var(--border)' }} />
       </div>
       {children}
     </div>
