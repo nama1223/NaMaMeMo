@@ -318,11 +318,13 @@ export default function SettingsModal({
                   <Toggle value={localSettings.showCharCount ?? false} onChange={v => patch('showCharCount', v)} />
                 </label>
               </Section>
-              <ToolbarEditor
-                allItems={ALL_TOOLBAR_ITEMS}
-                enabledIds={enabledIds}
-                onChange={ids => patch('enabledToolbarItems', ids)}
-              />
+              <Section title="使う／使わない機能">
+                <ToolbarEditor
+                  allItems={ALL_TOOLBAR_ITEMS}
+                  enabledIds={enabledIds}
+                  onChange={ids => patch('enabledToolbarItems', ids)}
+                />
+              </Section>
             </>
           )}
 
