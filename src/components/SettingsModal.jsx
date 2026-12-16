@@ -223,7 +223,7 @@ export default function SettingsModal({
                 </Section>
               )}
 
-              {!isSandbox && <Section title="アカウント削除">
+              {!isSandbox && <Section title="アカウント削除" danger>
                 <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 10 }}>
                   アカウントを削除すると、メモ・カテゴリ・バックアップ・公開ページのコメントなど、すべてのデータが削除され、元に戻すことはできません。
                 </p>
@@ -586,10 +586,14 @@ function ToolbarEditor({ allItems, enabledIds, onChange }) {
 }
 
 
-function Section({ title, children }) {
+function Section({ title, danger = false, children }) {
+  const color = danger ? '#c0392b' : 'var(--text-muted)'
   return (
     <div style={{ marginBottom: 24 }}>
-      <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>{title}</p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+        <p style={{ fontSize: 11, fontWeight: 700, color, textTransform: 'uppercase', letterSpacing: '0.08em', margin: 0, whiteSpace: 'nowrap' }}>{title}</p>
+        <span style={{ flex: 1, borderTop: `1px solid ${danger ? '#c0392b66' : 'var(--border)'}` }} />
+      </div>
       {children}
     </div>
   )
