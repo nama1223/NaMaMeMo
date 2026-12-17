@@ -2320,6 +2320,45 @@ if (!isSwitch && editor.isFocused) {
         disabled={!node || isTrash || isReadOnly}
         extraStyle={{fontSize:13, fontWeight:700}}>📋</ToolBtn>
     ),
+    // ─ 今日の日付を挿入 ─
+    dateInsert: () => {
+      const now = new Date()
+      const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate()
+      const mm = String(m).padStart(2, '0'), dd = String(d).padStart(2, '0')
+      const youbi = '日月火水木金土'[now.getDay()]
+      const hh = String(now.getHours()).padStart(2, '0'), mi = String(now.getMinutes()).padStart(2, '0')
+      const formats = [
+        `${y}/${mm}/${dd}`,
+        `${y}.${mm}.${dd}`,
+        `${y}-${mm}-${dd}`,
+        `${y}年${m}月${d}日`,
+        `${y}/${mm}/${dd}（${youbi}）`,
+        `${m}/${d}`,
+        `${m}月${d}日`,
+        `${m}/${d}（${youbi}）`,
+        `${y}/${mm}/${dd} ${hh}:${mi}`,
+        `${hh}:${mi}`,
+      ]
+      return (
+        <div key="dateInsert" style={{position:'relative'}}>
+          <ToolBtn active={openPopover==='dateInsert'} onClick={()=>setOpenPopover(p=>p==='dateInsert'?null:'dateInsert')} title="今日の日付を挿入" disabled={isReadOnly} extraStyle={{fontSize:12,fontWeight:700}}>
+            <span style={{display:'inline-block',transform:'scaleX(0.5)',margin:'0 -7px'}}>今日</span>
+          </ToolBtn>
+          {openPopover==='dateInsert' && (
+            <TbPopover onClose={()=>setOpenPopover(null)}>
+              <div style={{display:'flex',flexDirection:'column',gap:1,minWidth:170}}>
+                {formats.map(f=>(
+                  <button key={f} onMouseDown={e=>e.preventDefault()}
+                    onClick={()=>{sl(()=>editor.chain().focus().insertContent(f).run())();setOpenPopover(null)}}
+                    style={{display:'block',width:'100%',padding:'7px 12px',background:'none',border:'none',borderRadius:6,textAlign:'left',fontSize:13,cursor:'pointer',color:'var(--text)'}}
+                  >{f}</button>
+                ))}
+              </div>
+            </TbPopover>
+          )}
+        </div>
+      )
+    },
     // ─ 目次 ─
     tableOfContents: () => (
       <ToolBtn key="tableOfContents"
@@ -2386,6 +2425,7 @@ if (!isSwitch && editor.isFocused) {
         break
       }
       case 'table': setOpenPopover(p => p === 'table' ? null : 'table'); break
+      case 'dateInsert': setOpenPopover(p => p === 'dateInsert' ? null : 'dateInsert'); break
       case 'youtube': setLinkInput(''); setOpenPopover(p => p === 'youtube' ? null : 'youtube'); break
       case 'childrenSummary': {
         if (!node || isTrash) break

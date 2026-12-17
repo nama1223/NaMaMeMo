@@ -32,6 +32,7 @@ export const ALL_TOOLBAR_ITEMS = [
   { id: 'youtube', label: 'YouTube埋め込み', icon: '▶️' },
   { id: 'childrenSummary', label: '子孫まとめ表示（📋）', icon: '📋' },
   { id: 'tableOfContents', label: '目次（≡）', icon: '≡' },
+  { id: 'dateInsert', label: '今日の日付を挿入', icon: '今日' },
 ]
 
 const DEFAULT_ENABLED_ITEMS = ALL_TOOLBAR_ITEMS.map(i => i.id)

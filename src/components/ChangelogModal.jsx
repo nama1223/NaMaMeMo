@@ -1,6 +1,13 @@
-export const VERSION = '1.30'
+export const VERSION = '1.31'
 
 export const CHANGELOG = [
+  {
+    version: '1.31',
+    date: '2026-12-18',
+    items: [
+      'ツールバーに「今日」ボタンが増え、今日の日付を好きな形式で挿入できるようになりました',
+    ],
+  },
   {
     version: '1.30',
     date: '2026-12-16',
