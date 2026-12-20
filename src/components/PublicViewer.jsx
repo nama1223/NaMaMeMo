@@ -127,17 +127,13 @@ export default function PublicViewer({ rootId }) {
     };
   }, []);
 
-  // 既読ハッシュの初期化。初回閲覧は全ノード既読として記録し、
-  // 次回以降、内容が変わったノードと新規ノードだけが未読になる。
+  // 既読ハッシュの初期化。初回閲覧は既読記録なし（全ノード未読）から始め、
+  // 開いたノードだけが既読化する。既に記録がある閲覧者はそのまま引き継ぐ。
   useEffect(() => {
     if (!unreadEnabled || nodes.length === 0 || readHashes !== null) return;
     let stored = null;
     try { stored = JSON.parse(localStorage.getItem(readStorageKey(rootId)) || 'null'); } catch (e) { /* 読めなければ初回扱い */ }
-    if (!stored || typeof stored !== 'object') {
-      stored = {};
-      for (const n of nodes) stored[n.id] = nodeContentHash(n);
-      try { localStorage.setItem(readStorageKey(rootId), JSON.stringify(stored)); } catch (e) { /* 保存できなくても続行 */ }
-    }
+    if (!stored || typeof stored !== 'object') stored = {};
     setReadHashes(stored);
   }, [unreadEnabled, nodes, readHashes, rootId]);
 
@@ -191,7 +187,7 @@ export default function PublicViewer({ rootId }) {
         flexShrink: 0, alignSelf: 'center', marginLeft: 6,
         background: self ? '#dc2626' : '#f59e0b', color: 'white',
         borderRadius: 999, padding: '1px 7px', fontSize: 11, fontWeight: 700, lineHeight: 1.5,
-      }} title={self ? '前回見た時から内容が変わっています' : `配下に未読が${below}件あります`}>
+      }} title={self ? 'まだ見ていない、または前回見た時から内容が変わっています' : `配下に未読が${below}件あります`}>
         {self ? '未読' : below}
       </span>
     );

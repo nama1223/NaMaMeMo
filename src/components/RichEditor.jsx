@@ -3046,18 +3046,38 @@ function ImageModal({ settings }) {
 // ★ ポイント：onMouseDownでpreventDefaultしてエディタfocusを奪わない
 function TbPopover({ children, onClose }) {
   const ref = useRef(null)
-  const [shiftX, setShiftX] = useState(0)
+  const [pos, setPos] = useState(null) // {left, top, maxHeight} 画面座標（fixed）
+
+  // 配置は fixed で画面座標に置く。absolute のままだと、エディタ側の
+  // overflow:hidden で切れたり、ツリー側（zIndex付き）の下に潜ったりするため。
+  const place = useCallback(() => {
+    const el = ref.current
+    if (!el || !el.parentElement) return
+    const anchor = el.parentElement.getBoundingClientRect()
+    const rect = el.getBoundingClientRect()
+    const vw = window.innerWidth, vh = window.innerHeight
+    const w = Math.min(rect.width, vw - 16)
+    const h = Math.min(rect.height, vh - 16)
+    let left = anchor.left
+    if (left + w > vw - 8) left = vw - 8 - w
+    if (left < 8) left = 8
+    let top = anchor.bottom + 4
+    if (top + h > vh - 8) {
+      // 下に収まらなければボタンの上側へ。それでも収まらなければ画面内に寄せる
+      const above = anchor.top - 4 - h
+      top = above >= 8 ? above : Math.max(8, vh - 8 - h)
+    }
+    setPos(prev => (prev && prev.left === left && prev.top === top && prev.maxHeight === vh - 16)
+      ? prev : { left, top, maxHeight: vh - 16 })
+  }, [])
+
+  // 初回配置と、中身の増減でサイズが変わった時の再配置
+  useLayoutEffect(() => { place() })
 
   useEffect(() => {
-    // マウント後に画面端チェック → はみ出す分だけ横にずらして画面内に収める
-    if (ref.current) {
-      const rect = ref.current.getBoundingClientRect()
-      let shift = 0
-      if (rect.right > window.innerWidth - 8) shift = (window.innerWidth - 8) - rect.right
-      if (rect.left + shift < 8) shift = 8 - rect.left
-      if (shift !== 0) setShiftX(shift)
-    }
-  }, [])
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [place])
 
   useEffect(() => {
     const h = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose() }
@@ -3070,14 +3090,16 @@ function TbPopover({ children, onClose }) {
       onMouseDown={e => e.stopPropagation()}
       onPointerDown={e => e.stopPropagation()}
       style={{
-        position:'absolute', top:'calc(100% + 4px)', zIndex:600,
-        left: 0,
-        transform: shiftX ? `translateX(${shiftX}px)` : undefined,
+        position:'fixed', zIndex:1100,
+        left: pos ? pos.left : 0,
+        top: pos ? pos.top : 0,
+        maxHeight: pos ? pos.maxHeight : undefined,
+        maxWidth: 'calc(100vw - 16px)',
+        overflowY: 'auto',
+        visibility: pos ? 'visible' : 'hidden',
         background:'var(--bg)', border:'1.5px solid var(--border)',
         borderRadius:10, boxShadow:'0 6px 24px rgba(0,0,0,0.2)',
         padding:'8px', minWidth:'max-content',
-        // 初期描画時は左端で一瞬表示されるのを防ぐため透明にしてからフェードイン
-        opacity: 1,
       }}>
       {children}
     </div>
