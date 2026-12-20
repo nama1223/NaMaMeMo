@@ -129,18 +129,24 @@ export default function PublicViewer({ rootId }) {
 
   // 既読ハッシュの初期化。初回閲覧は既読記録なし（全ノード未読）から始め、
   // 開いたノードだけが既読化する。既に記録がある閲覧者はそのまま引き継ぐ。
+  // バッジ表示がオフの間も既読記録だけは付ける（後でオンになった時に
+  // 読んだ分まで一斉に未読にならないようにするため）。
   useEffect(() => {
-    if (!unreadEnabled || nodes.length === 0 || readHashes !== null) return;
+    if (nodes.length === 0 || readHashes !== null) return;
     let stored = null;
     try { stored = JSON.parse(localStorage.getItem(readStorageKey(rootId)) || 'null'); } catch (e) { /* 読めなければ初回扱い */ }
     if (!stored || typeof stored !== 'object') stored = {};
     setReadHashes(stored);
-  }, [unreadEnabled, nodes, readHashes, rootId]);
+  }, [nodes, readHashes, rootId]);
 
   const markRead = (node) => {
-    if (!unreadEnabled || !node) return;
+    if (!node) return;
     setReadHashes(prev => {
-      if (!prev) return prev;
+      if (!prev) {
+        // 初期化前に開かれた場合も記録を落とさない
+        try { prev = JSON.parse(localStorage.getItem(readStorageKey(rootId)) || 'null'); } catch (e) { /* 読めなければ初回扱い */ }
+        if (!prev || typeof prev !== 'object') prev = {};
+      }
       const hash = nodeContentHash(node);
       if (prev[node.id] === hash) return prev;
       const next = { ...prev, [node.id]: hash };

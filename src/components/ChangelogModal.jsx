@@ -1,6 +1,13 @@
-export const VERSION = '1.33'
+export const VERSION = '1.34'
 
 export const CHANGELOG = [
+  {
+    version: '1.34',
+    date: '2026-12-20',
+    items: [
+      '公開ページの未読バッジがオフの間も、読んだ記録だけは付くようになりました。後でオンにしても、読んだ分は未読になりません',
+    ],
+  },
   {
     version: '1.33',
     date: '2026-12-20',
