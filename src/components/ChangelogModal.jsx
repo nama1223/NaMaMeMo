@@ -1,6 +1,13 @@
-export const VERSION = '1.31'
+export const VERSION = '1.32'
 
 export const CHANGELOG = [
+  {
+    version: '1.32',
+    date: '2026-12-20',
+    items: [
+      '公開ページに未読バッジを付けられるようになりました。公開設定でオンにすると、閲覧者が前回見た時から内容が変わったノードに印が付きます',
+    ],
+  },
   {
     version: '1.31',
     date: '2026-12-18',

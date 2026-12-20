@@ -2134,6 +2134,19 @@ if (!isSwitch && editor.isFocused) {
                   <button onMouseDown={e=>e.preventDefault()} onClick={()=>{onTogglePublic?.(node.id,false);setOpenPopover(null)}}
                     style={{padding:'8px 12px',background:'#fee2e2',color:'#dc2626',border:'none',borderRadius:8,fontSize:13,cursor:'pointer',fontWeight:600,textAlign:'left'}}>🔒 公開を停止する</button>
                   <div style={{borderTop:'1px solid var(--border)',marginTop:6,paddingTop:8}}>
+                    <div style={{fontSize:11,color:'var(--text-muted)',padding:'2px 4px',fontWeight:600}}>🔴 未読バッジ</div>
+                    <div style={{display:'flex',gap:4,padding:'2px 0'}}>
+                      {[[false,'表示しない'],[true,'表示する']].map(([v,label])=>{
+                        const active = !!node?.unread_badge === v
+                        return (
+                          <button key={label} onMouseDown={e=>e.preventDefault()} onClick={()=>onUpdateCommentSettings?.(node.id,{unread_badge:v})}
+                            style={{flex:1,padding:'6px 4px',background:active?'var(--accent)':'var(--surface)',color:active?'white':'var(--text)',border:active?'none':'1px solid var(--border)',borderRadius:6,fontSize:12,cursor:'pointer',fontWeight:active?700:400}}>{label}</button>
+                        )
+                      })}
+                    </div>
+                    <div style={{fontSize:11,color:'var(--text-muted)',padding:'2px 4px'}}>閲覧者が前回見た時から内容が変わったノードに印を付けます</div>
+                  </div>
+                  <div style={{borderTop:'1px solid var(--border)',marginTop:6,paddingTop:8}}>
                     <div style={{fontSize:11,color:'var(--text-muted)',padding:'2px 4px',fontWeight:600}}>💬 コメント設定</div>
                     <div style={{display:'flex',gap:4,padding:'2px 0'}}>
                       {[['off','オフ'],['approval','承認制'],['instant','即時公開']].map(([m,label])=>{

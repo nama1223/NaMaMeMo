@@ -477,7 +477,7 @@ export default function App() {
     markSelfWrite?.(nodeId);
     const { error } = await supabase.from('nodes').update(patch).eq('id', nodeId);
     if (error) {
-      banner('コメント設定の変更に失敗しました: ' + error.message);
+      banner('公開設定の変更に失敗しました: ' + error.message);
     } else if (setNodes) {
       setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, ...patch } : n));
     }

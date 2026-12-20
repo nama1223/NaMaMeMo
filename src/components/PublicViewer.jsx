@@ -9,6 +9,27 @@ import { useState, useEffect } from 'react';
  import SearchSnippet from './SearchSnippet';
  import { htmlToPlainText } from '../utils/searchSnippet';
 
+// ── 未読バッジ ──
+// 判定は更新時刻ではなく「表示内容」のハッシュで行う。
+// 材料はタイトル＋本文テキスト＋添付・画像・リンクの識別子（src/href/data-*）。
+// 書式だけの変更やメタデータ変更ではバッジを出さないための割り切り。
+function nodeContentHash(node) {
+  const html = String(node?.content || '');
+  const ids = [];
+  const re = /(?:src|href|data-[a-z-]*id)\s*=\s*"([^"]*)"/gi;
+  let m;
+  while ((m = re.exec(html)) !== null) ids.push(m[1]);
+  const material = `${node?.title || ''}\n${htmlToPlainText(html)}\n${ids.join('|')}`;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < material.length; i++) {
+    h ^= material.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(36);
+}
+const readStorageKey = (rootId) => `namamemo-public-read:${rootId}`;
+
+
 
 export default function PublicViewer({ rootId }) {
   const [nodes, setNodes] = useState([]);
@@ -17,6 +38,8 @@ export default function PublicViewer({ rootId }) {
   const [error, setError] = useState(null);
   const [fileViewer, setFileViewer] = useState(null); // ★ 添付ファイル閲覧用
   const [commentInfo, setCommentInfo] = useState(null);
+  const [unreadEnabled, setUnreadEnabled] = useState(false); // 持ち主が未読バッジを有効にしているか
+  const [readHashes, setReadHashes] = useState(null); // {nodeId: hash} null=未初期化
   const [treeSearch, setTreeSearch] = useState(''); // コメント設定 { mode, admin_name }（オフや取得失敗なら欄ごと出さない）
 
   // ── レスポンシブ＆メニュー開閉状態 ──
@@ -86,6 +109,9 @@ export default function PublicViewer({ rootId }) {
       if (cancelled) return;
       if (error || !data || data.mode === 'off') setCommentInfo(null);
       else setCommentInfo(data);
+      // 未読バッジ設定（SQL未実行などで取れなければオフ扱い）
+      const u = await supabase.rpc('get_public_unread_info', { p_root_id: rootId });
+      if (!cancelled) setUnreadEnabled(!u.error && u.data === true);
     })();
     return () => { cancelled = true; };
   }, [rootId]);
@@ -101,9 +127,74 @@ export default function PublicViewer({ rootId }) {
     };
   }, []);
 
+  // 既読ハッシュの初期化。初回閲覧は全ノード既読として記録し、
+  // 次回以降、内容が変わったノードと新規ノードだけが未読になる。
+  useEffect(() => {
+    if (!unreadEnabled || nodes.length === 0 || readHashes !== null) return;
+    let stored = null;
+    try { stored = JSON.parse(localStorage.getItem(readStorageKey(rootId)) || 'null'); } catch (e) { /* 読めなければ初回扱い */ }
+    if (!stored || typeof stored !== 'object') {
+      stored = {};
+      for (const n of nodes) stored[n.id] = nodeContentHash(n);
+      try { localStorage.setItem(readStorageKey(rootId), JSON.stringify(stored)); } catch (e) { /* 保存できなくても続行 */ }
+    }
+    setReadHashes(stored);
+  }, [unreadEnabled, nodes, readHashes, rootId]);
+
+  const markRead = (node) => {
+    if (!unreadEnabled || !node) return;
+    setReadHashes(prev => {
+      if (!prev) return prev;
+      const hash = nodeContentHash(node);
+      if (prev[node.id] === hash) return prev;
+      const next = { ...prev, [node.id]: hash };
+      try { localStorage.setItem(readStorageKey(rootId), JSON.stringify(next)); } catch (e) { /* 保存できなくても続行 */ }
+      return next;
+    });
+  };
+
+  // 最初に表示されるルートは見たものとして既読化する
+  useEffect(() => {
+    if (readHashes !== null && activeNode) markRead(activeNode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readHashes !== null]);
+
   const handleNodeSelect = (node) => {
     setActiveNode(node);
+    markRead(node);
     if (isMobile) setIsTreeOpen(false);
+  };
+
+  // 未読集合と、配下未読数（親表示用）
+  const unreadIds = new Set();
+  if (unreadEnabled && readHashes) {
+    for (const n of nodes) {
+      if (readHashes[n.id] !== nodeContentHash(n)) unreadIds.add(n.id);
+    }
+  }
+  const descendantUnread = (id) => {
+    let count = 0;
+    for (const c of nodes) {
+      if (c.parent_id !== id) continue;
+      if (unreadIds.has(c.id)) count += 1;
+      count += descendantUnread(c.id);
+    }
+    return count;
+  };
+  const unreadBadge = (node) => {
+    if (!unreadEnabled || !readHashes) return null;
+    const self = unreadIds.has(node.id);
+    const below = descendantUnread(node.id);
+    if (!self && below === 0) return null;
+    return (
+      <span data-unread-badge style={{
+        flexShrink: 0, alignSelf: 'center', marginLeft: 6,
+        background: self ? '#dc2626' : '#f59e0b', color: 'white',
+        borderRadius: 999, padding: '1px 7px', fontSize: 11, fontWeight: 700, lineHeight: 1.5,
+      }} title={self ? '前回見た時から内容が変わっています' : `配下に未読が${below}件あります`}>
+        {self ? '未読' : below}
+      </span>
+    );
   };
 
   const toggleExpand = (id) => {
@@ -195,6 +286,7 @@ export default function PublicViewer({ rootId }) {
                 >
                   {node.title || '無題のメモ'}
                 </div>
+                {unreadBadge(node)}
               </div>
               {renderTree(node.id)}
             </div>
@@ -284,7 +376,7 @@ export default function PublicViewer({ rootId }) {
               <div data-search-count style={{ fontSize: 12, color: '#888', padding: '0 2px 2px' }}>{results.length}件</div>
               {results.map(n => (
                 <button key={n.id} onClick={() => handleNodeSelect(n)} style={{ padding: '8px', border: '1px solid #e5e5e7', borderRadius: 7, textAlign: 'left', background: activeNode?.id === n.id ? '#e2e8f0' : 'white', color: '#333', fontSize: 13, cursor: 'pointer', wordBreak: 'break-word' }}>
-                  <span style={{ display: 'block' }}>{n.title || '無題のメモ'}</span>
+                  <span style={{ display: 'flex', alignItems: 'center' }}><span>{n.title || '無題のメモ'}</span>{unreadBadge(n)}</span>
                   <SearchSnippet node={n} query={treeSearch.trim()} style={{ padding: '2px 0 0', color: '#8e8e93' }} />
                 </button>
               ))}
@@ -320,6 +412,7 @@ export default function PublicViewer({ rootId }) {
               >
                 🌐 {rootNode.title || '無題のメモ'}
               </div>
+              {unreadBadge(rootNode)}
             </div>
             {renderTree(rootNode.id)}
           </div>

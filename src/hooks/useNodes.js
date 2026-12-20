@@ -163,6 +163,7 @@ export function useNodes(userId, categoryId, settings = {}) {
       && !!local.is_expanded === !!row.is_expanded
       && (local.comment_mode || 'off') === (row.comment_mode || 'off')
       && (local.admin_name ?? null) === (row.admin_name ?? null)
+      && !!local.unread_badge === !!row.unread_badge
       && styleEq(local.title_style, row.title_style)
   }, [])
 
